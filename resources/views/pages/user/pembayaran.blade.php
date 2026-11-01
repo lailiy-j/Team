@@ -1,0 +1,130 @@
+@extends('layouts.checkout')
+
+@section('title', 'Checkout & Pembayaran · Teman Abadi Makmur')
+@section('step', '2')
+
+@php
+    // ===== Data dummy (nanti diganti data dari backend) =====
+    $rincian = [
+        ['nama' => 'Pulpen Gel 0.5 mm × 2',       'harga' => 7000],
+        ['nama' => 'Buku Tulis 58 Lembar × 3',    'harga' => 12000],
+        ['nama' => 'Kertas HVS A4 70gsm × 1',     'harga' => 52000],
+        ['nama' => 'Cetak · Makalah_Biologi.pdf', 'harga' => 9600, 'ket' => '24 hal × 2 salinan'],
+    ];
+    $total = array_sum(array_column($rincian, 'harga'));
+@endphp
+
+@section('content')
+<a href="{{ route('keranjang') }}" class="text-xs font-semibold text-brand">← Kembali ke keranjang</a>
+<h1 class="heading mt-2 text-3xl">Checkout &amp; Pembayaran</h1>
+
+{{-- Demo: setelah submit masuk ke nota versi "menunggu verifikasi" --}}
+<form action="{{ route('nota') }}" method="GET" enctype="multipart/form-data"
+      class="mt-6 grid items-start gap-6 lg:grid-cols-[1fr_320px]">
+
+    <div class="space-y-5">
+        {{-- ================= 1. DATA PEMESAN ================= --}}
+        <section class="card p-5">
+            <h2 class="heading text-lg">1. Data pemesan</h2>
+            <div class="mt-4 grid gap-4 sm:grid-cols-2">
+                <div>
+                    <label class="label text-xs">Nama lengkap</label>
+                    <input type="text" name="nama" value="Ainun Rara" class="input" required>
+                </div>
+                <div>
+                    <label class="label text-xs">No. WhatsApp</label>
+                    <input type="tel" name="whatsapp" value="0812-xxxx-xxxx" class="input" required>
+                </div>
+                <div class="sm:col-span-2">
+                    <label class="label text-xs">Catatan untuk toko (opsional)</label>
+                    <input type="text" name="catatan" placeholder="Contoh: saya ambil sore hari" class="input">
+                </div>
+            </div>
+        </section>
+
+        {{-- ================= 2. PENGAMBILAN ================= --}}
+        <section class="card p-5">
+            <h2 class="heading text-lg">2. Pengambilan</h2>
+            <div class="mt-4 flex gap-3 rounded-xl border-2 border-navy bg-slate-50 p-4">
+                <span>🏠</span>
+                <div class="text-sm">
+                    <p><b>Ambil di toko Abadi Makmur</b> · gratis</p>
+                    <p class="text-gray-500">[ALAMAT TOKO], Tasikmalaya · [JAM OPERASIONAL]</p>
+                </div>
+            </div>
+        </section>
+
+        {{-- ================= 3. PEMBAYARAN (QRIS Toko + unggah bukti) ================= --}}
+        <section class="card p-5">
+            <h2 class="heading text-lg">3. Pembayaran</h2>
+            <p class="mt-1 text-sm text-gray-500">Scan QRIS toko, bayar sesuai nominal, lalu unggah bukti pembayaran.</p>
+
+            <div class="mt-4 flex flex-wrap items-start gap-6 rounded-xl bg-cream-dark/60 p-5">
+                {{-- Ganti <x-qr /> dengan gambar QRIS asli toko, contoh:
+                     <img src="{{ asset('images/qris-toko.png') }}" class="h-44 w-44" alt="QRIS Toko"> --}}
+                <div class="rounded-xl border border-line bg-white p-3"><x-qr class="h-40 w-40" color="#12364f" /></div>
+
+                <div class="min-w-56 flex-1">
+                    <p class="text-xs font-bold tracking-wide text-gray-600">QRIS TOKO ABADI MAKMUR</p>
+                    <p class="mt-1 font-heading text-3xl font-bold text-brand">Rp{{ number_format($total, 0, ',', '.') }}</p>
+                    <p class="mt-1 text-xs text-gray-500">Bayar <b>tepat sesuai nominal</b> agar mudah dicocokkan admin.</p>
+
+                    <label class="label mt-4 text-xs">Unggah bukti pembayaran <span class="text-brand">*</span></label>
+                    <label id="dropzone" class="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-[#e3d2b3] bg-white px-4 py-5 text-center hover:bg-cream">
+                        <input type="file" name="bukti" id="bukti" accept="image/*" class="sr-only" required>
+                        <span class="text-xl text-brand">⬆</span>
+                        <span id="nama-file" class="mt-1 text-sm font-semibold text-navy">Pilih screenshot bukti transfer</span>
+                        <span class="text-[11px] text-gray-500">JPG / PNG · maks. 5 MB</span>
+                    </label>
+                    <img id="preview" class="mt-3 hidden max-h-48 rounded-lg border border-line" alt="Preview bukti">
+                </div>
+            </div>
+
+            <div class="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-warning">
+                <b>Setelah bukti dikirim,</b> admin akan memverifikasi nominal &amp; waktu transfer.
+                Order ID terbit setelah pembayaran terverifikasi, dan statusnya bisa dipantau di halaman Akun.
+            </div>
+        </section>
+    </div>
+
+    {{-- ================= RINCIAN PESANAN ================= --}}
+    <aside class="card p-5">
+        <h2 class="heading text-lg">Rincian Pesanan</h2>
+        <ul class="mt-4 space-y-2.5 text-sm">
+            @foreach ($rincian as $r)
+                <li class="flex justify-between gap-3">
+                    <span>{{ $r['nama'] }}
+                        @isset($r['ket'])<span class="block text-[11px] text-gray-400">{{ $r['ket'] }}</span>@endisset
+                    </span>
+                    <span>Rp{{ number_format($r['harga'], 0, ',', '.') }}</span>
+                </li>
+            @endforeach
+        </ul>
+        <div class="mt-4 flex justify-between border-t border-line pt-4 text-sm">
+            <span class="text-gray-500">Pengambilan</span>
+            <span class="font-semibold text-success">Pick-up · Rp0</span>
+        </div>
+        <div class="mt-3 flex items-center justify-between">
+            <span class="font-semibold">Total bayar</span>
+            <span class="font-heading text-2xl font-bold text-brand">Rp{{ number_format($total, 0, ',', '.') }}</span>
+        </div>
+        <input type="hidden" name="menunggu" value="1">
+        <button type="submit" class="btn-primary mt-4 w-full">Kirim Bukti Pembayaran</button>
+        <p class="mt-3 text-xs text-gray-500">
+            Dengan melanjutkan, kamu menyetujui syarat pengambilan: barang diambil di toko dengan menunjukkan Order ID.
+        </p>
+    </aside>
+</form>
+
+<script>
+    // Tampilkan nama file & preview bukti yang dipilih
+    document.getElementById('bukti').addEventListener('change', e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        document.getElementById('nama-file').textContent = file.name;
+        const preview = document.getElementById('preview');
+        preview.src = URL.createObjectURL(file);
+        preview.classList.remove('hidden');
+    });
+</script>
+@endsection

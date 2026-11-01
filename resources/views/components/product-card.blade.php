@@ -1,0 +1,48 @@
+{{--
+    Kartu produk — dipakai di Beranda, Katalog, dan Detail Produk.
+    Pakai:
+    <x-product-card nama="Pulpen Gel 0.5 Hitam" kategori="Alat Tulis" :harga="3500"
+                    info="Terjual 280+" :bestSeller="true" />
+--}}
+@props([
+    'nama',
+    'harga',
+    'kategori' => null,
+    'info' => null,
+    'gambar' => null,
+    'bestSeller' => false,
+    'slug' => 'pulpen-gel',
+])
+
+<div {{ $attributes->merge(['class' => 'group flex flex-col overflow-hidden rounded-xl border border-line bg-white transition hover:shadow-md']) }}>
+    <a href="{{ route('produk.detail', $slug) }}" class="relative grid aspect-[4/3] place-items-center bg-cream-dark">
+        @if ($bestSeller)
+            <span class="absolute left-2 top-2 rounded-full bg-brand px-2 py-0.5 text-[10px] font-bold text-white">Best Seller</span>
+        @endif
+
+        @if ($gambar)
+            <img src="{{ asset($gambar) }}" alt="{{ $nama }}" class="h-full w-full object-cover">
+        @else
+            {{-- Placeholder ikon gambar --}}
+            <svg class="h-10 w-10 text-[#d9c3a0]" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>
+            </svg>
+        @endif
+    </a>
+
+    <div class="flex flex-1 flex-col p-3">
+        @if ($kategori)
+            <p class="text-[11px] text-gray-500">{{ $kategori }}</p>
+        @endif
+        <a href="{{ route('produk.detail', $slug) }}" class="text-sm font-semibold text-gray-900 group-hover:text-brand">{{ $nama }}</a>
+        @if ($info)
+            <p class="mt-0.5 text-[11px] text-gray-400">{{ $info }}</p>
+        @endif
+
+        <div class="mt-auto flex items-center justify-between pt-3">
+            <span class="font-bold text-brand">Rp{{ number_format($harga, 0, ',', '.') }}</span>
+            <button type="button" aria-label="Tambah ke keranjang"
+                    class="grid h-8 w-8 place-items-center rounded-md bg-brand text-lg text-white hover:bg-brand-dark">+</button>
+        </div>
+    </div>
+</div>

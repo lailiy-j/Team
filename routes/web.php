@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Admin\AuthController as AdminAuthController;
+use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -35,9 +37,21 @@ Route::view('/reset-password', 'pages.user.reset-password')->name('password.rese
 |--------------------------------------------------------------------------
 */
 Route::prefix('admin')->name('admin.')->group(function () {
-    Route::view('/login', 'pages.admin.login')->name('login');
-    Route::view('/', 'pages.admin.dashboard')->name('dashboard');
-    Route::view('/pesanan', 'pages.admin.pesanan')->name('pesanan');
-    Route::view('/pesanan-cetak', 'pages.admin.pesanan-cetak')->name('cetak');
-    Route::view('/produk', 'pages.admin.produk')->name('produk');
+    // Guest-only: login page
+    Route::middleware('guest')->group(function () {
+        Route::get('/login', [AdminAuthController::class, 'showLogin'])->name('login');
+        Route::post('/login', [AdminAuthController::class, 'login'])->name('login.post');
+    });
+
+    Route::post('/logout', [AdminAuthController::class, 'logout'])
+        ->middleware('auth')
+        ->name('logout');
+
+    // Protected admin pages
+    Route::middleware(['auth', 'admin'])->group(function () {
+        Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
+        Route::view('/pesanan', 'pages.admin.pesanan')->name('pesanan');
+        Route::view('/pesanan-cetak', 'pages.admin.pesanan-cetak')->name('cetak');
+        Route::view('/produk', 'pages.admin.produk')->name('produk');
+    });
 });

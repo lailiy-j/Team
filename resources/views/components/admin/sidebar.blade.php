@@ -36,5 +36,8 @@
         @endforeach
     </nav>
 
-    <a href="{{ route('admin.login') }}" class="mt-auto px-4 text-sm font-medium text-white/80 hover:text-white">Keluar</a>
+    <form method="POST" action="{{ route('admin.logout') }}" class="mt-auto px-4">
+        @csrf
+        <button type="submit" class="text-sm font-medium text-white/80 hover:text-white">Keluar</button>
+    </form>
 </aside>

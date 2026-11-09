@@ -35,26 +35,42 @@
 
     {{-- Kanan: form --}}
     <div class="flex items-center justify-center bg-white px-6 py-12">
-        <form action="{{ route('admin.dashboard') }}" method="GET" class="w-full max-w-md">
+        <form action="{{ route('admin.login.post') }}" method="POST" class="w-full max-w-md">
+            @csrf
             <span class="rounded-full bg-cream-dark px-3 py-1 text-xs font-bold tracking-widest text-brand">KHUSUS ADMIN</span>
             <h2 class="heading mb-6 mt-4 text-3xl">Masuk ke dashboard</h2>
+
+            {{-- Pesan dari server (error login / logout berhasil / akses ditolak) --}}
+            @if ($errors->any())
+                <div class="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                    {{ $errors->first() }}
+                </div>
+            @elseif (session('error'))
+                <div class="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                    {{ session('error') }}
+                </div>
+            @elseif (session('success'))
+                <div class="mb-5 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
+                    {{ session('success') }}
+                </div>
+            @endif
 
             <label class="label">Email admin</label>
             <div class="relative mb-5">
                 <span class="absolute left-4 top-1/2 -translate-y-1/2 text-brand">✉️</span>
-                <input type="email" placeholder="admin@abadimakmur.id" class="input pl-12">
+                <input type="email" name="email" value="{{ old('email') }}" required autofocus placeholder="admin@abadimakmur.id" class="input pl-12">
             </div>
 
             <label class="label">Kata sandi</label>
             <div class="relative mb-4">
                 <span class="absolute left-4 top-1/2 -translate-y-1/2 text-brand">🔒</span>
-                <input type="password" id="pw" placeholder="password" class="input pl-12 pr-12">
+                <input type="password" name="password" id="pw" required placeholder="password" class="input pl-12 pr-12">
                 <button type="button" onclick="pw.type = pw.type === 'password' ? 'text' : 'password'"
                         class="absolute right-4 top-1/2 -translate-y-1/2 text-brand">👁</button>
             </div>
 
             <div class="mb-6 flex items-center justify-between text-sm">
-                <label class="flex items-center gap-2"><input type="checkbox" class="h-4 w-4"> Ingat saya</label>
+                <label class="flex items-center gap-2"><input type="checkbox" name="remember" value="1" class="h-4 w-4" @checked(old('remember'))> Ingat saya</label>
                 <a href="{{ route('password.request') }}" class="font-semibold text-brand underline">Lupa kata sandi?</a>
             </div>
 

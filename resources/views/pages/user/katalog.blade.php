@@ -3,32 +3,7 @@
 @section('title', 'Katalog Produk · Teman Abadi Makmur')
 @section('navbar-search', true)
 
-@php
-    // ===== Data dummy (nanti diganti data dari backend) =====
-    $kategori = [
-        ['nama' => 'Alat Tulis',            'jumlah' => 42, 'cek' => true],
-        ['nama' => 'Buku & Kertas',         'jumlah' => 31, 'cek' => true],
-        ['nama' => 'Perlengkapan Sekolah',  'jumlah' => 18, 'cek' => false],
-        ['nama' => 'Gambar & Seni',         'jumlah' => 15, 'cek' => false],
-        ['nama' => 'Map & Arsip',           'jumlah' => 12, 'cek' => false],
-        ['nama' => 'Aksesoris Meja',        'jumlah' => 10, 'cek' => false],
-    ];
-
-    $urutan = ['Best Seller', 'Harga Termurah', 'Harga Termahal', 'Terbaru'];
-
-    // Tambahkan 'gambar' => 'images/produk/xxx.jpeg' kalau sudah ada fotonya
-    $produk = [
-        ['nama' => 'Buku Tulis 58 Lembar',        'kategori' => 'Buku & Kertas', 'harga' => 4000,  'stok' => 120, 'terjual' => '320+', 'best' => true,  'gambar' => 'images/produk/buku-tulis-58.jpeg'],
-        ['nama' => 'Pulpen Gel 0.5 Hitam',        'kategori' => 'Alat Tulis',    'harga' => 3500,  'stok' => 96,  'terjual' => '280+', 'best' => true,  'gambar' => 'images/produk/pulpen-gel.jpeg'],
-        ['nama' => 'Kertas HVS A4 70gsm (1 rim)', 'kategori' => 'Buku & Kertas', 'harga' => 52000, 'stok' => 40,  'terjual' => '150+', 'best' => true,  'gambar' => 'images/produk/hvs-a4.jpeg'],
-        ['nama' => 'Pensil 2B Kayu',              'kategori' => 'Alat Tulis',    'harga' => 3000,  'stok' => 200, 'terjual' => '140+', 'best' => false],
-        ['nama' => 'Spidol Whiteboard Hitam',     'kategori' => 'Alat Tulis',    'harga' => 8000,  'stok' => 55,  'terjual' => '90+',  'best' => false],
-        ['nama' => 'Stabilo Highlighter Kuning',  'kategori' => 'Alat Tulis',    'harga' => 7500,  'stok' => 60,  'terjual' => '85+',  'best' => false],
-        ['nama' => 'Penghapus Putih Kecil',       'kategori' => 'Alat Tulis',    'harga' => 2000,  'stok' => 150, 'terjual' => '210+', 'best' => false],
-        ['nama' => 'Buku Folio Bergaris 50 Lbr',  'kategori' => 'Buku & Kertas', 'harga' => 9000,  'stok' => 45,  'terjual' => '70+',  'best' => false],
-        ['nama' => 'Penggaris Besi 30 cm',        'kategori' => 'Alat Tulis',    'harga' => 6000,  'stok' => 35,  'terjual' => '60+',  'best' => false],
-    ];
-@endphp
+{{-- Data dari ProductController@index: $produk (paginator), $kategori, $urutan, $urutAktif --}}
 
 @section('content')
 
@@ -47,13 +22,19 @@
 
     {{-- ================= SIDEBAR FILTER ================= --}}
     <aside>
-        <form class="card sticky top-24 space-y-5 p-5 text-sm">
+        <form action="{{ route('katalog') }}" method="GET" class="card sticky top-24 space-y-5 p-5 text-sm">
+            {{-- Pertahankan pencarian & urutan saat filter diterapkan --}}
+            @if (request('cari'))
+                <input type="hidden" name="cari" value="{{ request('cari') }}">
+            @endif
+            <input type="hidden" name="urut" value="{{ $urutAktif }}">
+
             <div>
                 <p class="mb-3 font-semibold text-navy">Kategori</p>
                 <div class="space-y-2.5">
                     @foreach ($kategori as $k)
                         <label class="flex cursor-pointer items-center gap-2">
-                            <input type="checkbox" class="h-4 w-4 accent-brand" @checked($k['cek'])>
+                            <input type="checkbox" name="kategori[]" value="{{ $k['nama'] }}" class="h-4 w-4 accent-brand" @checked($k['cek'])>
                             <span class="flex-1">{{ $k['nama'] }}</span>
                             <span class="text-xs text-gray-400">{{ $k['jumlah'] }}</span>
                         </label>
@@ -66,17 +47,17 @@
                 <div class="grid grid-cols-2 gap-2">
                     <div>
                         <span class="text-[11px] text-gray-500">Min</span>
-                        <input type="number" placeholder="Rp0" class="w-full rounded-md border border-gray-200 px-2 py-1.5 text-sm">
+                        <input type="number" name="harga_min" value="{{ request('harga_min') }}" min="0" placeholder="Rp0" class="w-full rounded-md border border-gray-200 px-2 py-1.5 text-sm">
                     </div>
                     <div>
                         <span class="text-[11px] text-gray-500">Maks</span>
-                        <input type="number" placeholder="Rp100.000" class="w-full rounded-md border border-gray-200 px-2 py-1.5 text-sm">
+                        <input type="number" name="harga_max" value="{{ request('harga_max') }}" min="0" placeholder="Rp100.000" class="w-full rounded-md border border-gray-200 px-2 py-1.5 text-sm">
                     </div>
                 </div>
             </div>
 
             <label class="flex cursor-pointer items-center gap-2 border-t border-line pt-5">
-                <input type="checkbox" class="h-4 w-4 accent-brand" checked>
+                <input type="checkbox" name="stok_tersedia" value="1" class="h-4 w-4 accent-brand" @checked(request('stok_tersedia'))>
                 Hanya stok tersedia
             </label>
 
@@ -87,49 +68,54 @@
     {{-- ================= DAFTAR PRODUK ================= --}}
     <section>
         <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
-            <p class="text-sm text-gray-500">Menampilkan <b class="text-gray-800">{{ count($produk) }}</b> dari 128 produk</p>
+            <p class="text-sm text-gray-500">
+                Menampilkan <b class="text-gray-800">{{ $produk->count() }}</b> dari {{ $produk->total() }} produk
+                @if (request('cari'))
+                    untuk "<b class="text-gray-800">{{ request('cari') }}</b>"
+                @endif
+            </p>
 
             <div class="flex flex-wrap gap-2" id="urutan">
-                @foreach ($urutan as $i => $u)
-                    <button type="button"
-                            class="rounded-full border px-4 py-1.5 text-xs font-medium transition
-                                   {{ $i === 0 ? 'border-navy bg-navy text-white' : 'border-line bg-white hover:border-navy' }}">
-                        {{ $u }}
-                    </button>
+                @foreach ($urutan as $kunci => $label)
+                    <a href="{{ request()->fullUrlWithQuery(['urut' => $kunci, 'page' => null]) }}"
+                       class="rounded-full border px-4 py-1.5 text-xs font-medium transition
+                              {{ $kunci === $urutAktif ? 'border-navy bg-navy text-white' : 'border-line bg-white hover:border-navy' }}">
+                        {{ $label }}
+                    </a>
                 @endforeach
             </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
-            @foreach ($produk as $p)
-                <x-product-card :nama="$p['nama']" :kategori="$p['kategori']" :harga="$p['harga']"
-                                :info="'Stok ' . $p['stok'] . ' · Terjual ' . $p['terjual']"
-                                :gambar="$p['gambar'] ?? null" :bestSeller="$p['best']" />
-            @endforeach
-        </div>
+        @if ($produk->isEmpty())
+            <div class="card p-10 text-center text-sm text-gray-500">
+                Produk tidak ditemukan. Coba ubah filter atau kata kunci pencarian.
+                <a href="{{ route('katalog') }}" class="mt-2 block font-semibold text-brand underline">Reset filter</a>
+            </div>
+        @else
+            <div class="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
+                @foreach ($produk as $p)
+                    <x-product-card :nama="$p['nama']" :kategori="$p['kategori']" :harga="$p['harga']"
+                                    :info="'Stok ' . $p['stok'] . ' · Terjual ' . $p['terjual']"
+                                    :gambar="$p['gambar']" :bestSeller="$p['best']" :slug="$p['slug']" />
+                @endforeach
+            </div>
+        @endif
 
         {{-- Pagination --}}
-        <nav class="mt-10 flex justify-center gap-2 text-sm">
-            <a href="#" class="grid h-9 w-9 place-items-center rounded-md border border-line bg-white">‹</a>
-            <a href="#" class="grid h-9 w-9 place-items-center rounded-md bg-brand font-semibold text-white">1</a>
-            <a href="#" class="grid h-9 w-9 place-items-center rounded-md border border-line bg-white hover:border-brand">2</a>
-            <a href="#" class="grid h-9 w-9 place-items-center rounded-md border border-line bg-white hover:border-brand">3</a>
-            <a href="#" class="grid h-9 w-9 place-items-center rounded-md border border-line bg-white">›</a>
-        </nav>
+        @if ($produk->hasPages())
+            <nav class="mt-10 flex justify-center gap-2 text-sm">
+                <a href="{{ $produk->previousPageUrl() ?? '#' }}"
+                   class="grid h-9 w-9 place-items-center rounded-md border border-line bg-white {{ $produk->onFirstPage() ? 'pointer-events-none opacity-40' : 'hover:border-brand' }}">‹</a>
+
+                @foreach ($produk->getUrlRange(1, $produk->lastPage()) as $halaman => $url)
+                    <a href="{{ $url }}"
+                       class="grid h-9 w-9 place-items-center rounded-md {{ $halaman === $produk->currentPage() ? 'bg-brand font-semibold text-white' : 'border border-line bg-white hover:border-brand' }}">{{ $halaman }}</a>
+                @endforeach
+
+                <a href="{{ $produk->nextPageUrl() ?? '#' }}"
+                   class="grid h-9 w-9 place-items-center rounded-md border border-line bg-white {{ $produk->hasMorePages() ? 'hover:border-brand' : 'pointer-events-none opacity-40' }}">›</a>
+            </nav>
+        @endif
     </section>
 </div>
-
-{{-- Tombol urutan: ganti tombol aktif saat diklik (tampilan saja) --}}
-<script>
-    document.querySelectorAll('#urutan button').forEach(btn => {
-        btn.addEventListener('click', () => {
-            document.querySelectorAll('#urutan button').forEach(b => {
-                b.classList.remove('border-navy', 'bg-navy', 'text-white');
-                b.classList.add('border-line', 'bg-white');
-            });
-            btn.classList.remove('border-line', 'bg-white');
-            btn.classList.add('border-navy', 'bg-navy', 'text-white');
-        });
-    });
-</script>
 @endsection

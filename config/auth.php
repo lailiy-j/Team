@@ -114,4 +114,17 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Cek domain email (Abadi Makmur)
+    |--------------------------------------------------------------------------
+    |
+    | Saat daftar / ubah profil, pastikan domain email benar-benar ada
+    | (mis. menolak "abay@ngasal123.xyz"). Butuh internet; matikan lewat
+    | EMAIL_DNS_CHECK=false kalau offline. Saat test otomatis selalu mati.
+    |
+    */
+
+    'email_dns_check' => env('EMAIL_DNS_CHECK', true),
+
 ];

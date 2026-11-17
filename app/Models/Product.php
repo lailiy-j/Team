@@ -82,6 +82,16 @@ class Product extends Model
     }
 
     /**
+     * Label jumlah terjual untuk tampilan, mis. 283 → "280+", 7 → "7".
+     */
+    public function getTerjualLabelAttribute(): string
+    {
+        return $this->terjual < 10
+            ? (string) $this->terjual
+            : (intdiv($this->terjual, 10) * 10) . '+';
+    }
+
+    /**
      * Slug unik dari nama, mis. "pulpen-gel-05-mm", "pulpen-gel-05-mm-2".
      */
     protected static function uniqueSlug(string $nama): string

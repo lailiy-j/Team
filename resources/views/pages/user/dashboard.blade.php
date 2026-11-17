@@ -2,35 +2,9 @@
 
 @section('title', 'Akun Saya · Teman Abadi Makmur')
 
+{{-- $user, $statistik, $terbaru (boleh null), $riwayat dari AccountController@index --}}
 @php
-    // ===== Data dummy (nanti diganti data dari backend) =====
-    $user = [
-        'nama'    => 'Ainun Rara',
-        'inisial' => 'AR',
-        'email'   => 'ainun•••@gmail.com',
-        'hp'      => '0812-xxxx-xxxx',
-    ];
-
-    $statistik = [
-        ['label' => 'Pesanan aktif',  'nilai' => 2,  'warna' => 'text-navy'],
-        ['label' => 'Siap diambil',   'nilai' => 1,  'warna' => 'text-success'],
-        ['label' => 'Total pesanan',  'nilai' => 14, 'warna' => 'text-navy'],
-    ];
-
-    $terbaru = [
-        'order_id' => 'AM-241020-0187',
-        'status'   => 2, // 1 Dibayar, 2 Diproses, 3 Siap Diambil, 4 Selesai
-        'pesan'    => 'Toko sedang menyiapkan 3 produk + 1 pesanan cetak. Kamu akan mendapat notifikasi saat siap diambil.',
-    ];
     $tahap = [1 => 'Dibayar', 2 => 'Diproses', 3 => 'Siap Diambil', 4 => 'Selesai'];
-
-    $riwayat = [
-        ['id' => 'AM-241020-0187', 'tanggal' => '20 Okt 2026', 'isi' => '3 produk + cetak', 'total' => 80600, 'status' => 'Diproses'],
-        ['id' => 'AM-241018-0163', 'tanggal' => '18 Okt 2026', 'isi' => 'Cetak 40 hal',     'total' => 12000, 'status' => 'Siap Diambil'],
-        ['id' => 'AM-241017-0151', 'tanggal' => '17 Okt 2026', 'isi' => '2 produk',         'total' => 15500, 'status' => 'Menunggu Verifikasi'],
-        ['id' => 'AM-241009-0098', 'tanggal' => '9 Okt 2026',  'isi' => '5 produk',         'total' => 64000, 'status' => 'Selesai'],
-        ['id' => 'AM-240930-0044', 'tanggal' => '30 Sep 2026', 'isi' => 'Cetak + jilid',    'total' => 27000, 'status' => 'Selesai'],
-    ];
 
     $filter = ['Semua', 'Diproses', 'Siap Diambil', 'Selesai'];
 
@@ -68,16 +42,35 @@
                     {{ $m['label'] }}
                 </a>
             @endforeach
-            <a href="{{ route('login') }}" class="flex items-center gap-3 rounded-lg px-4 py-3 text-brand hover:bg-red-50">
-                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M10 17l-5-5 5-5M5 12h12M15 4h4v16h-4"/></svg>
-                Keluar
-            </a>
+            <form method="POST" action="{{ route('logout') }}">
+                @csrf
+                <button type="submit" class="flex w-full items-center gap-3 rounded-lg px-4 py-3 text-brand hover:bg-red-50">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M10 17l-5-5 5-5M5 12h12M15 4h4v16h-4"/></svg>
+                    Keluar
+                </button>
+            </form>
         </nav>
     </aside>
 
     {{-- ================= KONTEN: PESANAN SAYA ================= --}}
     <section id="tab-pesanan" class="min-w-0 space-y-6">
         <h1 class="heading text-3xl">Halo, {{ explode(' ', $user['nama'])[0] }}!</h1>
+
+        {{-- Email belum diverifikasi: belum bisa checkout --}}
+        @unless ($user['terverifikasi'])
+            <div class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">
+                <div>
+                    <p class="font-semibold text-amber-800">Email belum diverifikasi</p>
+                    <p class="text-amber-700">
+                        {{ session('error') ?? 'Kami sudah mengirim link verifikasi ke ' . $user['email'] . '. Verifikasi dulu supaya bisa checkout.' }}
+                    </p>
+                </div>
+                <form method="POST" action="{{ route('verification.send') }}">
+                    @csrf
+                    <button type="submit" class="rounded-lg border border-amber-300 bg-white px-4 py-2 font-semibold text-amber-800 hover:bg-amber-100">Kirim ulang link</button>
+                </form>
+            </div>
+        @endunless
 
         {{-- Statistik --}}
         <div class="grid gap-4 sm:grid-cols-3">
@@ -90,6 +83,14 @@
         </div>
 
         {{-- Pesanan terbaru (live) --}}
+        @if (! $terbaru)
+            <div class="rounded-2xl bg-navy p-6 text-white">
+                <p class="text-xs font-bold tracking-widest text-white/70">PESANAN TERBARU</p>
+                <p class="mt-1 font-heading text-2xl font-bold">Belum ada pesanan</p>
+                <p class="mt-2 text-sm text-white/85">Yuk mulai belanja alat tulis atau ajukan cetak dokumen.</p>
+                <a href="{{ route('katalog') }}" class="mt-4 inline-block rounded-lg bg-white px-5 py-2.5 text-sm font-semibold text-navy hover:bg-cream">Lihat Katalog</a>
+            </div>
+        @else
         <div class="rounded-2xl bg-navy p-6 text-white">
             <div class="flex flex-wrap items-start justify-between gap-4">
                 <div>
@@ -110,6 +111,7 @@
 
             <p class="mt-4 text-sm text-white/85">{{ $terbaru['pesan'] }}</p>
         </div>
+        @endif
 
         {{-- Riwayat pesanan --}}
         <div class="card p-6">
@@ -151,8 +153,10 @@
                                 </td>
                             </tr>
                         @endforeach
-                        <tr id="kosong" style="display: none">
-                            <td colspan="6" class="py-8 text-center text-gray-400">Belum ada pesanan dengan status ini.</td>
+                        <tr id="kosong" @if (count($riwayat)) style="display: none" @endif>
+                            <td colspan="6" class="py-8 text-center text-gray-400">
+                                {{ count($riwayat) ? 'Belum ada pesanan dengan status ini.' : 'Belum ada pesanan.' }}
+                            </td>
                         </tr>
                     </tbody>
                 </table>
@@ -165,22 +169,32 @@
         <h1 class="heading text-3xl">Pengaturan Akun</h1>
 
         {{-- Data profil --}}
-        <form class="card p-6" onsubmit="simpanForm(event, 'Profil berhasil disimpan')">
+        <form class="card p-6" method="POST" action="{{ route('akun.profil') }}">
+            @csrf
+            @method('PUT')
             <h2 class="heading text-xl">Data profil</h2>
             <p class="mt-1 text-sm text-gray-500">Nomor WhatsApp dipakai toko untuk mengabari saat pesanan siap diambil.</p>
+
+            @if ($errors->profil->any())
+                <div class="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                    @foreach ($errors->profil->all() as $e)
+                        <p>{{ $e }}</p>
+                    @endforeach
+                </div>
+            @endif
 
             <div class="mt-5 grid gap-4 sm:grid-cols-2">
                 <div class="sm:col-span-2">
                     <label class="label">Nama lengkap</label>
-                    <input type="text" name="nama" value="{{ $user['nama'] }}" class="input" required>
+                    <input type="text" name="nama" value="{{ old('nama', $user['nama']) }}" class="input" required>
                 </div>
                 <div>
                     <label class="label">Email</label>
-                    <input type="email" name="email" value="ainunrara@gmail.com" class="input" required>
+                    <input type="email" name="email" value="{{ old('email', $user['email_asli']) }}" class="input" required>
                 </div>
                 <div>
                     <label class="label">No. WhatsApp</label>
-                    <input type="tel" name="whatsapp" value="081234567890" class="input" required>
+                    <input type="tel" name="whatsapp" value="{{ old('whatsapp', $user['whatsapp']) }}" placeholder="081234567890" class="input" required>
                 </div>
             </div>
 
@@ -190,8 +204,18 @@
         </form>
 
         {{-- Ubah kata sandi --}}
-        <form class="card p-6" onsubmit="simpanSandi(event, this)">
+        <form class="card p-6" method="POST" action="{{ route('akun.sandi') }}" onsubmit="return cekSandi(this)">
+            @csrf
+            @method('PUT')
             <h2 class="heading text-xl">Ubah kata sandi</h2>
+
+            @if ($errors->sandi->any())
+                <div class="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                    @foreach ($errors->sandi->all() as $e)
+                        <p>{{ $e }}</p>
+                    @endforeach
+                </div>
+            @endif
 
             <div class="mt-5 grid gap-4 sm:grid-cols-2">
                 <div class="sm:col-span-2">
@@ -216,7 +240,9 @@
         </form>
 
         {{-- Notifikasi --}}
-        <div class="card p-6">
+        <form class="card p-6" method="POST" action="{{ route('akun.notifikasi') }}">
+            @csrf
+            @method('PUT')
             <h2 class="heading text-xl">Notifikasi</h2>
             <label class="mt-4 flex cursor-pointer items-center justify-between gap-4">
                 <span>
@@ -224,12 +250,12 @@
                     <span class="text-sm text-gray-500">Kami kirim pesan begitu status berubah menjadi Siap Diambil.</span>
                 </span>
                 <span class="relative inline-flex shrink-0 items-center">
-                    <input type="checkbox" name="notif_wa" class="peer sr-only" checked onchange="toast(this.checked ? 'Notifikasi WhatsApp aktif' : 'Notifikasi WhatsApp nonaktif')">
+                    <input type="checkbox" name="notif_wa" value="1" class="peer sr-only" @checked($user['notif_wa']) onchange="this.form.submit()">
                     <span class="h-6 w-11 rounded-full bg-gray-300 transition peer-checked:bg-success"></span>
                     <span class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition peer-checked:translate-x-5"></span>
                 </span>
             </label>
-        </div>
+        </form>
     </section>
 </div>
 
@@ -275,7 +301,7 @@
     window.addEventListener('hashchange', tampilkanTab);
     tampilkanTab();
 
-    // ---------- Simpan form (tampilan saja, nanti dikirim ke BE) ----------
+    // ---------- Notifikasi kecil ----------
     function toast(teks) {
         const el = document.getElementById('toast');
         el.textContent = teks;
@@ -284,13 +310,8 @@
         window.__toast = setTimeout(() => el.style.opacity = 0, 1800);
     }
 
-    function simpanForm(e, pesan) {
-        e.preventDefault();
-        toast(pesan);
-    }
-
-    function simpanSandi(e, form) {
-        e.preventDefault();
+    // Cek cepat di browser sebelum dikirim (server tetap memvalidasi ulang)
+    function cekSandi(form) {
         const baru = form.sandi_baru.value;
         const error = form.querySelector('.pesan-error');
         let pesan = '';
@@ -300,10 +321,16 @@
 
         error.textContent = pesan;
         error.classList.toggle('hidden', !pesan);
-        if (pesan) return;
-
-        form.reset();
-        toast('Kata sandi berhasil diubah');
+        return !pesan;
     }
+
+    // Ada error di form pengaturan → buka bagian Pengaturan Akun
+    @if ($errors->profil->any() || $errors->sandi->any())
+        if (location.hash !== '#pengaturan') location.hash = '#pengaturan';
+    @endif
+
+    @if (session('success'))
+        toast(@json(session('success')));
+    @endif
 </script>
 @endsection

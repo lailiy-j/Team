@@ -2,6 +2,12 @@
 
 use App\Http\Controllers\Admin\AuthController as AdminAuthController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\AccountController;
+use App\Http\Controllers\Admin\ProductController as AdminProductController;
+use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\Auth\EmailVerificationController;
+use App\Http\Controllers\Auth\PasswordResetController;
+use App\Http\Controllers\ProductController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -11,25 +17,46 @@ use Illuminate\Support\Facades\Route;
 */
 
 // Toko
-Route::view('/', 'pages.user.beranda')->name('beranda');
-Route::view('/katalog', 'pages.user.katalog')->name('katalog');
-Route::view('/katalog/{slug}', 'pages.user.detail-produk')->name('produk.detail');
+Route::get('/', [ProductController::class, 'beranda'])->name('beranda');
+Route::get('/katalog', [ProductController::class, 'index'])->name('katalog');
+Route::get('/katalog/{slug}', [ProductController::class, 'show'])->name('produk.detail');
 Route::view('/layanan-cetak', 'pages.user.form-cetak')->name('cetak');
 Route::view('/tanya-ai', 'pages.user.chatbot')->name('chatbot');
 
 // Alur belanja
 Route::view('/keranjang', 'pages.user.keranjang')->name('keranjang');
-Route::view('/checkout', 'pages.user.pembayaran')->name('checkout');
+Route::view('/checkout', 'pages.user.pembayaran')->middleware(['auth', 'verified'])->name('checkout');
 Route::view('/nota', 'pages.user.nota')->name('nota');
 
-// Akun
-Route::view('/akun', 'pages.user.dashboard')->name('akun');
+// Akun (wajib login)
+Route::middleware('auth')->group(function () {
+    Route::get('/akun', [AccountController::class, 'index'])->name('akun');
+    Route::put('/akun/profil', [AccountController::class, 'updateProfil'])->name('akun.profil');
+    Route::put('/akun/sandi', [AccountController::class, 'updateSandi'])->name('akun.sandi');
+    Route::put('/akun/notifikasi', [AccountController::class, 'updateNotifikasi'])->name('akun.notifikasi');
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-// Auth
-Route::view('/login', 'pages.user.sign-in')->name('login');
-Route::view('/register', 'pages.user.sign-up')->name('register');
-Route::view('/lupa-password', 'pages.user.forgot-password')->name('password.request');
-Route::view('/reset-password', 'pages.user.reset-password')->name('password.reset');
+    // Verifikasi email
+    Route::get('/email/verifikasi', [EmailVerificationController::class, 'notice'])->name('verification.notice');
+    Route::get('/email/verifikasi/{id}/{hash}', [EmailVerificationController::class, 'verify'])
+        ->middleware(['signed', 'throttle:6,1'])
+        ->name('verification.verify');
+    Route::post('/email/verifikasi/kirim-ulang', [EmailVerificationController::class, 'resend'])
+        ->middleware('throttle:3,1')
+        ->name('verification.send');
+});
+
+// Auth (hanya untuk tamu)
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+    Route::post('/login', [AuthController::class, 'login'])->name('login.post');
+    Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
+    Route::post('/register', [AuthController::class, 'register'])->name('register.post');
+    Route::get('/lupa-password', [PasswordResetController::class, 'showForgot'])->name('password.request');
+    Route::post('/lupa-password', [PasswordResetController::class, 'sendLink'])->name('password.email');
+    Route::get('/reset-password/{token}', [PasswordResetController::class, 'showReset'])->name('password.reset');
+    Route::post('/reset-password', [PasswordResetController::class, 'reset'])->name('password.update');
+});
 
 /*
 |--------------------------------------------------------------------------
@@ -52,6 +79,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
         Route::view('/pesanan', 'pages.admin.pesanan')->name('pesanan');
         Route::view('/pesanan-cetak', 'pages.admin.pesanan-cetak')->name('cetak');
-        Route::view('/produk', 'pages.admin.produk')->name('produk');
+        Route::get('/produk', [AdminProductController::class, 'index'])->name('produk');
+        Route::post('/produk', [AdminProductController::class, 'store'])->name('produk.store');
+        Route::put('/produk/{product}', [AdminProductController::class, 'update'])->name('produk.update');
+        Route::patch('/produk/{product}/best', [AdminProductController::class, 'toggleBest'])->name('produk.best');
     });
 });

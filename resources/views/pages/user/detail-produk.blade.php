@@ -1,43 +1,10 @@
 @extends('layouts.user')
 
-@section('title', 'Pulpen Gel 0.5 mm · Teman Abadi Makmur')
+@section('title', $produk['nama'] . ' · Teman Abadi Makmur')
 @section('navbar-search', true)
 
+{{-- Data dari ProductController@show: $produk, $terkait --}}
 @php
-    // ===== Data dummy (nanti diganti data dari backend) =====
-    $produk = [
-        'nama'      => 'Pulpen Gel 0.5 mm',
-        'kategori'  => 'Alat Tulis',
-        'harga'     => 3500,
-        'satuan'    => 'pcs',
-        'stok'      => 96,
-        'terjual'   => '280+',
-        'best'      => true,
-        'deskripsi' => 'Pulpen gel dengan ujung 0,5 mm, tinta cepat kering dan nyaman digenggam — cocok untuk menulis catatan sekolah maupun kantor.',
-        // Foto: 1 foto utama + thumbnail. Kosongkan array kalau belum ada foto.
-        'foto'      => [
-            'images/produk/pulpen-gel.jpeg',
-        ],
-        'warna'     => [
-            ['nama' => 'Hitam', 'kode' => '#1f1f1f'],
-            ['nama' => 'Biru',  'kode' => '#1d4ed8'],
-            ['nama' => 'Merah', 'kode' => '#b91c1c'],
-        ],
-        'spesifikasi' => [
-            'Merek'            => '[MEREK]',
-            'Ukuran mata pena' => '0,5 mm',
-            'Jenis tinta'      => 'Gel',
-            'Satuan'           => 'Per pcs',
-        ],
-    ];
-
-    $terkait = [
-        ['nama' => 'Buku Tulis 58 Lembar',       'harga' => 4000, 'gambar' => 'images/produk/buku-tulis-58.jpeg'],
-        ['nama' => 'Penghapus Putih Kecil',      'harga' => 2000],
-        ['nama' => 'Pensil 2B Kayu',             'harga' => 3000],
-        ['nama' => 'Stabilo Highlighter Kuning', 'harga' => 7500],
-    ];
-
     $fotoUtama = $produk['foto'][0] ?? null;
 @endphp
 
@@ -90,7 +57,11 @@
             <h1 class="heading mt-1 text-3xl">{{ $produk['nama'] }}</h1>
             <p class="mt-2 text-xs text-gray-500">
                 Terjual {{ $produk['terjual'] }} ·
-                <span class="font-semibold text-success">Stok tersedia ({{ $produk['stok'] }})</span>
+                @if ($produk['stok'] > 0)
+                    <span class="font-semibold text-success">Stok tersedia ({{ $produk['stok'] }})</span>
+                @else
+                    <span class="font-semibold text-red-600">Stok habis</span>
+                @endif
             </p>
 
             <p class="mt-5 font-heading text-3xl font-bold text-brand">
@@ -100,25 +71,29 @@
 
             <hr class="my-5 border-line">
 
-            {{-- Pilihan warna --}}
-            <p class="text-sm font-semibold">Warna tinta: <span id="warna-label" class="font-normal text-gray-500">{{ $produk['warna'][0]['nama'] }}</span></p>
-            <div class="mt-2 flex flex-wrap gap-2" id="warna">
-                @foreach ($produk['warna'] as $i => $w)
-                    <button type="button" data-nama="{{ $w['nama'] }}"
-                            class="flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm transition
-                                   {{ $i === 0 ? 'border-brand bg-red-50' : 'border-line bg-white hover:border-brand' }}">
-                        <span class="h-3 w-3 rounded-full" style="background: {{ $w['kode'] }}"></span>
-                        {{ $w['nama'] }}
-                    </button>
-                @endforeach
-            </div>
+            {{-- Pilihan warna (hanya untuk produk yang punya varian warna) --}}
+            @if (count($produk['warna']))
+                <div class="mb-5">
+                    <p class="text-sm font-semibold">Warna: <span id="warna-label" class="font-normal text-gray-500">{{ $produk['warna'][0]['nama'] }}</span></p>
+                    <div class="mt-2 flex flex-wrap gap-2" id="warna">
+                        @foreach ($produk['warna'] as $i => $w)
+                            <button type="button" data-nama="{{ $w['nama'] }}"
+                                    class="flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm transition
+                                           {{ $i === 0 ? 'border-brand bg-red-50' : 'border-line bg-white hover:border-brand' }}">
+                                <span class="h-3 w-3 rounded-full" style="background: {{ $w['kode'] }}"></span>
+                                {{ $w['nama'] }}
+                            </button>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
 
             {{-- Jumlah --}}
-            <p class="mt-5 text-sm font-semibold">Jumlah</p>
+            <p class="text-sm font-semibold">Jumlah</p>
             <div class="mt-2 flex items-center gap-4">
                 <div class="flex items-center overflow-hidden rounded-lg border border-line">
                     <button type="button" onclick="ubahJumlah(-1)" class="h-9 w-9 bg-gray-50 hover:bg-gray-100">−</button>
-                    <input id="jumlah" type="number" value="2" min="1" max="{{ $produk['stok'] }}"
+                    <input id="jumlah" type="number" value="1" min="1" max="{{ max(1, $produk['stok']) }}"
                            class="h-9 w-12 border-x border-line text-center text-sm outline-none" oninput="hitungSubtotal()">
                     <button type="button" onclick="ubahJumlah(1)" class="h-9 w-9 bg-gray-50 hover:bg-gray-100">+</button>
                 </div>
@@ -147,7 +122,7 @@
             <span class="inline-block border-b-2 border-brand py-3 text-sm font-semibold text-brand">Deskripsi &amp; Spesifikasi</span>
         </div>
         <div class="grid gap-8 p-6 md:grid-cols-2">
-            <p class="text-sm leading-relaxed text-gray-600">{{ $produk['deskripsi'] }}</p>
+            <p class="text-sm leading-relaxed text-gray-600">{{ $produk['deskripsi'] ?: 'Belum ada deskripsi untuk produk ini.' }}</p>
             <dl class="text-sm">
                 @foreach ($produk['spesifikasi'] as $label => $nilai)
                     <div class="flex border-b border-line py-2.5 last:border-0">
@@ -164,7 +139,7 @@
         <h2 class="heading text-2xl">Sering dibeli bersama</h2>
         <div class="mt-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
             @foreach ($terkait as $t)
-                <x-product-card :nama="$t['nama']" :harga="$t['harga']" :gambar="$t['gambar'] ?? null" />
+                <x-product-card :nama="$t['nama']" :harga="$t['harga']" :gambar="$t['gambar']" :slug="$t['slug']" />
             @endforeach
         </div>
     </section>
@@ -185,7 +160,7 @@
 
     function ubahJumlah(delta) {
         const input = document.getElementById('jumlah');
-        const baru = Math.min(STOK, Math.max(1, (parseInt(input.value) || 1) + delta));
+        const baru = Math.min(Math.max(1, STOK), Math.max(1, (parseInt(input.value) || 1) + delta));
         input.value = baru;
         hitungSubtotal();
     }

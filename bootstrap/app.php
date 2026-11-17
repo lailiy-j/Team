@@ -4,6 +4,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -27,5 +28,14 @@ return Application::configure(basePath: dirname(__DIR__))
             : route('akun'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        // 419 (token CSRF kedaluwarsa / form terkirim dua kali): kembali ke halaman sebelumnya dengan pesan, bukan halaman kosong
+        $exceptions->render(function (HttpException $e, Request $request) {
+            if ($e->getStatusCode() !== 419 || $request->expectsJson()) {
+                return null;
+            }
+
+            return redirect()->back()
+                ->withInput($request->except(['password', 'password_confirmation', '_token']))
+                ->with('error', 'Sesi halaman sudah kedaluwarsa. Silakan coba lagi.');
+        });
     })->create();

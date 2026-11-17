@@ -3,8 +3,8 @@
 @section('title', 'Teman Abadi Makmur · Belanja Praktis, Cetak Cepat')
 @section('navbar-search', true)
 
+{{-- $bestSeller dari ProductController@beranda. $langkah & $kategori di bawah adalah konten statis. --}}
 @php
-    // ===== Data dummy (nanti diganti data dari backend) =====
     $langkah = [
         ['judul' => 'Pilih atau tanya AI',    'isi' => 'Cari di Katalog atau minta rekomendasi murah, premium, dan best seller dari chatbot.'],
         ['judul' => 'Checkout & bayar QRIS',  'isi' => 'Periksa keranjang dan form cetak, lalu bayar melalui QRIS / Midtrans.'],
@@ -19,13 +19,6 @@
         ['huruf' => 'G', 'nama' => 'Gambar & Seni',         'isi' => 'Pensil warna, krayon'],
         ['huruf' => 'M', 'nama' => 'Map & Arsip',           'isi' => 'Map, ordner, klip'],
         ['huruf' => 'C', 'nama' => 'Layanan Cetak',         'isi' => 'Print, fotokopi, jilid'],
-    ];
-
-    $bestSeller = [
-        ['nama' => 'Buku Tulis 58 Lembar',      'kategori' => 'Buku & Kertas', 'harga' => 4000,  'info' => 'Terjual 320+', 'gambar' => 'images/produk/buku-tulis-58.jpeg'],
-        ['nama' => 'Pulpen Gel 0.5 Hitam',      'kategori' => 'Alat Tulis',    'harga' => 3500,  'info' => 'Terjual 280+', 'gambar' => 'images/produk/pulpen-gel.jpeg'],
-        ['nama' => 'Kertas HVS A4 70gsm (1 rim)', 'kategori' => 'Buku & Kertas', 'harga' => 52000, 'info' => 'Terjual 150+', 'gambar' => 'images/produk/hvs-a4.jpeg'],
-        ['nama' => 'Pensil Warna Isi 12',       'kategori' => 'Gambar & Seni', 'harga' => 18000, 'info' => 'Terjual 90+', 'gambar' => 'images/produk/pensil-warna-12.jpeg'],
     ];
 @endphp
 
@@ -109,7 +102,8 @@
 
     <div class="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
         @foreach ($kategori as $k)
-            <a href="{{ route('katalog') }}" class="rounded-xl border border-line bg-cream p-4 transition hover:border-brand">
+            <a href="{{ $k['nama'] === 'Layanan Cetak' ? route('cetak') : route('katalog', ['kategori' => [$k['nama']]]) }}"
+               class="rounded-xl border border-line bg-cream p-4 transition hover:border-brand">
                 <span class="grid h-8 w-8 place-items-center rounded-md bg-white text-sm font-bold text-brand">{{ $k['huruf'] }}</span>
                 <p class="mt-3 text-sm font-semibold text-navy">{{ $k['nama'] }}</p>
                 <p class="text-[11px] text-gray-500">{{ $k['isi'] }}</p>
@@ -129,7 +123,7 @@
     <div class="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         @foreach ($bestSeller as $p)
             <x-product-card :nama="$p['nama']" :kategori="$p['kategori']" :harga="$p['harga']"
-                            :info="$p['info']" :gambar="$p['gambar'] ?? null" :bestSeller="true" />
+                            :info="$p['info']" :gambar="$p['gambar']" :bestSeller="true" :slug="$p['slug']" />
         @endforeach
     </div>
 </section>

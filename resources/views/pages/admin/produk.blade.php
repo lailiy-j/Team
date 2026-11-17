@@ -6,44 +6,32 @@
     <button type="button" onclick="tambahProduk()" class="btn-primary">+ Tambah Produk</button>
 @endsection
 
-@php
-    // ===== Data dummy (nanti diganti data dari backend) =====
-    $produk = [
-        ['id' => 1, 'nama' => 'Pulpen Gel 0.5 mm',       'sku' => 'AT-001', 'kategori' => 'Alat Tulis',           'harga' => 3500,  'stok' => 96,  'best' => true,  'deskripsi' => 'Pulpen gel ujung 0,5 mm, tinta cepat kering.', 'gambar' => 'images/produk/pulpen-gel.jpeg'],
-        ['id' => 2, 'nama' => 'Buku Tulis 58 Lembar',    'sku' => 'BK-014', 'kategori' => 'Buku & Kertas',        'harga' => 4000,  'stok' => 120, 'best' => true,  'deskripsi' => 'Buku tulis bergaris 58 lembar.',              'gambar' => 'images/produk/buku-tulis-58.jpeg'],
-        ['id' => 3, 'nama' => 'Kertas HVS A4 70gsm',     'sku' => 'BK-020', 'kategori' => 'Buku & Kertas',        'harga' => 52000, 'stok' => 8,   'best' => true,  'deskripsi' => 'Kertas HVS A4 70gsm, 1 rim isi 500 lembar.',  'gambar' => 'images/produk/hvs-a4.jpeg'],
-        ['id' => 4, 'nama' => 'Pensil 2B Kayu',          'sku' => 'AT-007', 'kategori' => 'Alat Tulis',           'harga' => 3000,  'stok' => 200, 'best' => false, 'deskripsi' => '', 'gambar' => null],
-        ['id' => 5, 'nama' => 'Spidol Whiteboard Hitam', 'sku' => 'AT-019', 'kategori' => 'Alat Tulis',           'harga' => 8000,  'stok' => 0,   'best' => false, 'deskripsi' => '', 'gambar' => null],
-        ['id' => 6, 'nama' => 'Pensil Warna isi 12',     'sku' => 'GS-003', 'kategori' => 'Gambar & Seni',        'harga' => 18000, 'stok' => 24,  'best' => true,  'deskripsi' => '', 'gambar' => null],
-        ['id' => 7, 'nama' => 'Tempat Pensil Kain',      'sku' => 'PS-011', 'kategori' => 'Perlengkapan Sekolah', 'harga' => 25000, 'stok' => 15,  'best' => false, 'deskripsi' => '', 'gambar' => null],
-    ];
-
-    $kategori = ['Alat Tulis', 'Buku & Kertas', 'Perlengkapan Sekolah', 'Gambar & Seni', 'Map & Arsip', 'Aksesoris Meja'];
-@endphp
+{{-- Data dari Admin\ProductController@index: $produk (data halaman ini), $halaman (paginator), $kategori --}}
 
 @section('content')
 <div class="grid items-start gap-6 xl:grid-cols-[1fr_380px]">
 
     {{-- ================= TABEL PRODUK ================= --}}
     <div class="card p-5">
-        <div class="grid gap-3 md:grid-cols-[2fr_1fr_1fr]">
+        {{-- Filter dikirim ke server (GET) --}}
+        <form id="form-filter" action="{{ route('admin.produk') }}" method="GET" class="grid gap-3 md:grid-cols-[2fr_1fr_1fr]">
             <div class="relative">
                 <svg class="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-                <input id="f-cari" type="search" placeholder="Cari nama produk..." class="input pl-10">
+                <input id="f-cari" name="cari" value="{{ request('cari') }}" type="search" placeholder="Cari nama produk lalu Enter..." class="input pl-10">
             </div>
-            <select id="f-kategori" class="input">
+            <select id="f-kategori" name="kategori" class="input" onchange="this.form.submit()">
                 <option value="">Semua kategori</option>
                 @foreach ($kategori as $k)
-                    <option>{{ $k }}</option>
+                    <option value="{{ $k->id }}" @selected(request('kategori') == $k->id)>{{ $k->nama }}</option>
                 @endforeach
             </select>
-            <select id="f-stok" class="input">
+            <select id="f-stok" name="stok" class="input" onchange="this.form.submit()">
                 <option value="">Semua stok</option>
-                <option value="tersedia">Tersedia</option>
-                <option value="menipis">Menipis (&lt; 10)</option>
-                <option value="habis">Habis</option>
+                <option value="tersedia" @selected(request('stok') === 'tersedia')>Tersedia</option>
+                <option value="menipis" @selected(request('stok') === 'menipis')>Menipis (&lt; 10)</option>
+                <option value="habis" @selected(request('stok') === 'habis')>Habis</option>
             </select>
-        </div>
+        </form>
 
         <div class="mt-4 overflow-x-auto">
             <table class="w-full min-w-[720px] text-sm">
@@ -61,23 +49,48 @@
             </table>
         </div>
 
-        <div class="mt-4 flex justify-between text-sm text-gray-500">
-            <span>Menampilkan <span id="jumlah-tampil"></span> dari 128 produk</span>
-            <span>Halaman 1 dari 19</span>
+        <div class="mt-4 flex items-center justify-between text-sm text-gray-500">
+            <span>Menampilkan {{ $halaman->count() }} dari {{ $halaman->total() }} produk</span>
+            <span class="flex items-center gap-2">
+                @if ($halaman->onFirstPage())
+                    <span class="grid h-8 w-8 place-items-center rounded-md border border-line opacity-40">‹</span>
+                @else
+                    <a href="{{ $halaman->previousPageUrl() }}" class="grid h-8 w-8 place-items-center rounded-md border border-line hover:border-navy">‹</a>
+                @endif
+                Halaman {{ $halaman->currentPage() }} dari {{ $halaman->lastPage() }}
+                @if ($halaman->hasMorePages())
+                    <a href="{{ $halaman->nextPageUrl() }}" class="grid h-8 w-8 place-items-center rounded-md border border-line hover:border-navy">›</a>
+                @else
+                    <span class="grid h-8 w-8 place-items-center rounded-md border border-line opacity-40">›</span>
+                @endif
+            </span>
         </div>
     </div>
 
     {{-- ================= PANEL EDIT / TAMBAH ================= --}}
-    <form id="panel" class="card sticky top-6 p-6" onsubmit="simpan(event)">
+    <form id="panel" method="POST" action="{{ route('admin.produk.store') }}" enctype="multipart/form-data" class="card sticky top-6 p-6"
+          onsubmit="const b = document.getElementById('tombol-simpan'); b.disabled = true; b.textContent = 'Menyimpan...';">
+        @csrf
+        <input type="hidden" name="_method" value="POST" id="input-method">
+        <input type="hidden" name="_id" value="" id="input-id">
+
         <div class="flex items-center justify-between">
             <h2 id="judul-panel" class="heading text-xl">Edit Produk</h2>
             <button type="button" onclick="tutupPanel()" class="grid h-10 w-10 place-items-center rounded-lg border border-line text-gray-500 hover:bg-cream" aria-label="Tutup">✕</button>
         </div>
 
+        @if ($errors->any())
+            <div class="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                @foreach ($errors->all() as $e)
+                    <p>{{ $e }}</p>
+                @endforeach
+            </div>
+        @endif
+
         <label class="mt-5 flex h-32 cursor-pointer flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-[#e3d2b3] bg-cream text-sm text-gray-600">
             <input type="file" name="foto" id="input-foto" accept="image/*" class="sr-only">
             <img id="preview-foto" class="hidden h-full w-full object-contain" alt="">
-            <span id="teks-foto" class="flex flex-col items-center"><span class="text-xl text-brand">⬆</span>Unggah foto produk</span>
+            <span id="teks-foto" class="flex flex-col items-center"><span class="text-xl text-brand">⬆</span>Unggah foto produk (maks. 2 MB)</span>
         </label>
 
         <div class="mt-4 space-y-4">
@@ -97,9 +110,9 @@
             </div>
             <div>
                 <label class="label">Kategori</label>
-                <select name="kategori" class="input">
+                <select name="category_id" class="input">
                     @foreach ($kategori as $k)
-                        <option>{{ $k }}</option>
+                        <option value="{{ $k->id }}">{{ $k->nama }}</option>
                     @endforeach
                 </select>
             </div>
@@ -108,7 +121,7 @@
                 <textarea name="deskripsi" rows="3" class="input"></textarea>
             </div>
             <label class="flex cursor-pointer items-start gap-3 text-sm font-medium">
-                <input name="best" type="checkbox" class="mt-0.5 h-5 w-5 accent-brand">
+                <input name="best" type="checkbox" value="1" class="mt-0.5 h-5 w-5 accent-brand">
                 Tandai sebagai Best Seller (dipakai AI chatbot)
             </label>
         </div>
@@ -123,8 +136,17 @@
 <script>
     const PRODUK = @json($produk);
     const ASSET = @json(asset(''));
+    const CSRF = @json(csrf_token());
+    const URL_STORE = @json(route('admin.produk.store'));
+    const URL_UPDATE = @json(route('admin.produk.update', '__ID__'));
+    const URL_BEST = @json(route('admin.produk.best', '__ID__'));
     let idEdit = null;
     const form = document.getElementById('panel');
+
+    // Teks dari database di-escape sebelum dimasukkan ke HTML
+    function esc(teks) {
+        return String(teks ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
 
     // ---------- Tabel ----------
     function infoStok(stok) {
@@ -134,36 +156,25 @@
     }
 
     function renderTabel() {
-        const cari = document.getElementById('f-cari').value.toLowerCase();
-        const kat = document.getElementById('f-kategori').value;
-        const stok = document.getElementById('f-stok').value;
-
-        const data = PRODUK.filter(p =>
-            p.nama.toLowerCase().includes(cari) &&
-            (!kat || p.kategori === kat) &&
-            (!stok || (stok === 'habis' && p.stok === 0) || (stok === 'menipis' && p.stok > 0 && p.stok < 10) || (stok === 'tersedia' && p.stok > 0))
-        );
-
-        document.getElementById('jumlah-tampil').textContent = data.length;
-        document.getElementById('tabel').innerHTML = data.map(p => `
+        document.getElementById('tabel').innerHTML = PRODUK.map(p => `
             <tr class="border-b border-line last:border-0 ${p.id === idEdit ? 'bg-cream' : ''}">
                 <td class="px-2 py-3">
                     <div class="flex items-center gap-3">
                         <div class="h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-cream-dark">
-                            ${p.gambar ? `<img src="${ASSET}${p.gambar}" class="h-full w-full object-cover" alt="">` : ''}
+                            ${p.gambar ? `<img src="${ASSET}${esc(p.gambar)}" class="h-full w-full object-cover" alt="">` : ''}
                         </div>
                         <div>
-                            <p class="font-semibold text-gray-900">${p.nama}</p>
-                            <p class="text-xs text-gray-500">SKU ${p.sku}</p>
+                            <p class="font-semibold text-gray-900">${esc(p.nama)}</p>
+                            <p class="text-xs text-gray-500">SKU ${esc(p.sku)}</p>
                         </div>
                     </div>
                 </td>
-                <td class="px-2 py-3 text-gray-600">${p.kategori}</td>
+                <td class="px-2 py-3 text-gray-600">${esc(p.kategori)}</td>
                 <td class="px-2 py-3 font-semibold">${rupiah(p.harga)}</td>
                 <td class="px-2 py-3">${infoStok(p.stok)}</td>
                 <td class="px-2 py-3">
                     <label class="relative inline-flex cursor-pointer items-center">
-                        <input type="checkbox" class="peer sr-only" ${p.best ? 'checked' : ''} onchange="toggleBest(${p.id}, this.checked)">
+                        <input type="checkbox" class="peer sr-only" ${p.best ? 'checked' : ''} onchange="toggleBest(${p.id}, this)">
                         <span class="h-6 w-11 rounded-full bg-gray-300 transition peer-checked:bg-success"></span>
                         <span class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition peer-checked:translate-x-5"></span>
                     </label>
@@ -176,11 +187,25 @@
             </tr>`).join('') || `<tr><td colspan="6" class="py-8 text-center text-gray-400">Produk tidak ditemukan.</td></tr>`;
     }
 
-    function toggleBest(id, nilai) {
+    // Simpan langsung ke server tanpa reload
+    async function toggleBest(id, checkbox) {
         const p = PRODUK.find(x => x.id === id);
-        p.best = nilai;
-        if (id === idEdit) form.best.checked = nilai;
-        toast(p.nama + (nilai ? ' ditandai Best Seller' : ' bukan Best Seller lagi'));
+        const nilai = checkbox.checked;
+        try {
+            const res = await fetch(URL_BEST.replace('__ID__', id), {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': CSRF },
+                body: JSON.stringify({ best: nilai }),
+            });
+            if (!res.ok) throw new Error();
+            const data = await res.json();
+            p.best = data.best;
+            if (id === idEdit) form.best.checked = data.best;
+            toast(data.pesan);
+        } catch (e) {
+            checkbox.checked = !nilai;
+            toast('Gagal menyimpan, coba lagi');
+        }
     }
 
     // ---------- Panel ----------
@@ -191,15 +216,33 @@
         if (src) img.src = src;
     }
 
-    function editProduk(id) {
-        const p = PRODUK.find(x => x.id === id);
+    function modeEdit(id) {
         idEdit = id;
+        form.action = URL_UPDATE.replace('__ID__', id);
+        document.getElementById('input-method').value = 'PUT';
+        document.getElementById('input-id').value = id;
         document.getElementById('judul-panel').textContent = 'Edit Produk';
         document.getElementById('tombol-simpan').textContent = 'Simpan Perubahan';
+    }
+
+    function modeTambah() {
+        idEdit = null;
+        form.action = URL_STORE;
+        document.getElementById('input-method').value = 'POST';
+        document.getElementById('input-id').value = '';
+        document.getElementById('judul-panel').textContent = 'Tambah Produk';
+        document.getElementById('tombol-simpan').textContent = 'Simpan Produk';
+    }
+
+    function editProduk(id) {
+        const p = PRODUK.find(x => x.id === id);
+        if (!p) return tambahProduk();
+        modeEdit(id);
+        form.reset();
         form.nama.value = p.nama;
         form.harga.value = p.harga;
         form.stok.value = p.stok;
-        form.kategori.value = p.kategori;
+        form.category_id.value = p.category_id;
         form.deskripsi.value = p.deskripsi;
         form.best.checked = p.best;
         setFoto(p.gambar ? ASSET + p.gambar : null);
@@ -208,11 +251,9 @@
     }
 
     function tambahProduk() {
-        idEdit = null;
+        modeTambah();
         form.reset();
         setFoto(null);
-        document.getElementById('judul-panel').textContent = 'Tambah Produk';
-        document.getElementById('tombol-simpan').textContent = 'Simpan Produk';
         form.style.display = '';
         form.nama.focus();
         renderTabel();
@@ -224,37 +265,32 @@
         renderTabel();
     }
 
-    function simpan(e) {
-        e.preventDefault();
-        const data = {
-            nama: form.nama.value,
-            harga: parseInt(form.harga.value),
-            stok: parseInt(form.stok.value),
-            kategori: form.kategori.value,
-            deskripsi: form.deskripsi.value,
-            best: form.best.checked,
-        };
-
-        if (idEdit) {
-            Object.assign(PRODUK.find(x => x.id === idEdit), data);
-            toast('Perubahan disimpan');
-        } else {
-            const id = Math.max(...PRODUK.map(p => p.id)) + 1;
-            PRODUK.unshift({ id, sku: 'BARU-' + id, gambar: null, ...data });
-            idEdit = id;
-            toast('Produk baru ditambahkan');
-        }
-        renderTabel();
-    }
-
     document.getElementById('input-foto').addEventListener('change', e => {
         const file = e.target.files[0];
         if (file) setFoto(URL.createObjectURL(file));
     });
 
-    ['f-cari', 'f-kategori', 'f-stok'].forEach(id =>
-        document.getElementById(id).addEventListener('input', renderTabel));
+    // ---------- Saat halaman dibuka ----------
+    @if ($errors->any())
+        // Validasi gagal: buka lagi panel dengan isian sebelumnya
+        @json(old('_id')) ? modeEdit(Number(@json(old('_id')))) : modeTambah();
+        form.nama.value = @json(old('nama', ''));
+        form.harga.value = @json(old('harga', ''));
+        form.stok.value = @json(old('stok', ''));
+        form.category_id.value = @json(old('category_id', ''));
+        form.deskripsi.value = @json(old('deskripsi', ''));
+        form.best.checked = @json((bool) old('best'));
+        const lama = PRODUK.find(x => x.id === idEdit);
+        setFoto(lama && lama.gambar ? ASSET + lama.gambar : null);
+        renderTabel();
+    @elseif (session('edit'))
+        editProduk(@json(session('edit')));
+    @else
+        PRODUK.length ? editProduk(PRODUK[0].id) : tambahProduk();
+    @endif
 
-    editProduk(1);
+    @if (session('success') || session('error'))
+        toast(@json(session('success') ?? session('error')));
+    @endif
 </script>
 @endsection

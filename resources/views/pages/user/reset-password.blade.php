@@ -4,14 +4,24 @@
 
 @section('content')
 <h1 class="text-center font-heading text-2xl font-bold text-black">Buat kata sandi baru</h1>
+@php
+    // Email disamarkan, mis. ainun•••@gmail.com
+    [$namaEmail, $domainEmail] = array_pad(explode('@', $email, 2), 2, '');
+    $emailSamaran = mb_substr($namaEmail, 0, min(5, max(1, mb_strlen($namaEmail) - 2))) . '•••@' . $domainEmail;
+@endphp
 <p class="mb-6 mt-2 text-center text-xs text-gray-500">
-    Untuk akun <b class="text-black">ainun•••@gmail.com</b>. Gunakan kata sandi yang belum pernah dipakai.
+    Untuk akun <b class="text-black">{{ $emailSamaran }}</b>. Gunakan kata sandi yang belum pernah dipakai.
 </p>
 
-<form action="{{ route('login') }}" method="GET" class="space-y-3">
+@include('pages.user.partials.alert')
+
+<form action="{{ route('password.update') }}" method="POST" class="space-y-3">
+    @csrf
+    <input type="hidden" name="token" value="{{ $token }}">
+    <input type="hidden" name="email" value="{{ $email }}">
     <div class="relative">
         <span class="absolute left-4 top-1/2 -translate-y-1/2 text-brand">🔒</span>
-        <input type="password" id="password" placeholder="Kata sandi baru" class="input pl-12 pr-12" oninput="cekPassword()">
+        <input type="password" name="password" id="password" required placeholder="Kata sandi baru" class="input pl-12 pr-12" oninput="cekPassword()">
         <button type="button" onclick="togglePassword('password')" class="absolute right-4 top-1/2 -translate-y-1/2 text-brand">👁</button>
     </div>
 
@@ -23,7 +33,7 @@
 
     <div class="relative">
         <span class="absolute left-4 top-1/2 -translate-y-1/2 text-brand">🔒</span>
-        <input type="password" id="password2" placeholder="Ulangi kata sandi" class="input pl-12 pr-12" oninput="cekPassword()">
+        <input type="password" name="password_confirmation" id="password2" required placeholder="Ulangi kata sandi" class="input pl-12 pr-12" oninput="cekPassword()">
         <button type="button" onclick="togglePassword('password2')" class="absolute right-4 top-1/2 -translate-y-1/2 text-brand">👁</button>
     </div>
 

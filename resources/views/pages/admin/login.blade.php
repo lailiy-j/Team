@@ -35,7 +35,9 @@
 
     {{-- Kanan: form --}}
     <div class="flex items-center justify-center bg-white px-6 py-12">
-        <form action="{{ route('admin.login.post') }}" method="POST" class="w-full max-w-md">
+        {{-- Tombol dinonaktifkan setelah diklik supaya form tidak terkirim dua kali (penyebab error 419) --}}
+        <form action="{{ route('admin.login.post') }}" method="POST" class="w-full max-w-md"
+              onsubmit="const b = this.querySelector('[type=submit]'); b.disabled = true; b.textContent = 'Memproses...';">
             @csrf
             <span class="rounded-full bg-cream-dark px-3 py-1 text-xs font-bold tracking-widest text-brand">KHUSUS ADMIN</span>
             <h2 class="heading mb-6 mt-4 text-3xl">Masuk ke dashboard</h2>

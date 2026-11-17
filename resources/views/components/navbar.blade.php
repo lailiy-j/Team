@@ -24,10 +24,10 @@
         </nav>
 
         @if ($search)
-            <div class="hidden flex-1 lg:block">
-                <input type="search" placeholder="Cari pulpen, buku tulis, kertas HVS..."
+            <form action="{{ route('katalog') }}" method="GET" class="hidden flex-1 lg:block">
+                <input type="search" name="cari" value="{{ request('cari') }}" placeholder="Cari pulpen, buku tulis, kertas HVS..."
                        class="w-full rounded-lg bg-gray-100 px-4 py-2 text-sm outline-none">
-            </div>
+            </form>
         @else
             <div class="flex-1"></div>
         @endif
@@ -37,9 +37,13 @@
             <span class="absolute -right-2 -top-2 grid h-4 w-4 place-items-center rounded-full bg-brand text-[10px] font-bold text-white">3</span>
         </a>
 
-        <a href="{{ route('akun') }}" class="flex items-center gap-2 rounded-full bg-navy py-1.5 pl-1.5 pr-4 text-sm font-semibold text-white">
-            <span class="grid h-7 w-7 place-items-center rounded-full bg-white text-xs text-navy">AR</span>
-            Akun
-        </a>
+        @auth
+            <a href="{{ auth()->user()->isAdmin() ? route('admin.dashboard') : route('akun') }}" class="flex items-center gap-2 rounded-full bg-navy py-1.5 pl-1.5 pr-4 text-sm font-semibold text-white">
+                <span class="grid h-7 w-7 place-items-center rounded-full bg-white text-xs text-navy">{{ auth()->user()->inisial }}</span>
+                {{ auth()->user()->isAdmin() ? 'Admin' : 'Akun' }}
+            </a>
+        @else
+            <a href="{{ route('login') }}" class="rounded-full bg-navy px-5 py-2 text-sm font-semibold text-white hover:bg-navy/90">Masuk</a>
+        @endauth
     </div>
 </header>

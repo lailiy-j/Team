@@ -101,10 +101,15 @@
             </div>
 
             {{-- Tombol --}}
-            <div class="mt-6 grid grid-cols-2 gap-3">
-                <a href="{{ route('keranjang') }}" class="btn-outline text-sm">+ Tambah ke Keranjang</a>
-                <a href="{{ route('checkout') }}" class="btn-primary text-sm">Beli Sekarang</a>
-            </div>
+            <form method="POST" action="{{ route('keranjang.store') }}" class="mt-6 grid grid-cols-2 gap-3"
+                  onsubmit="this.qty.value = document.getElementById('jumlah').value; this.warna.value = document.getElementById('warna-label')?.textContent ?? '';">
+                @csrf
+                <input type="hidden" name="product_id" value="{{ $produk['id'] }}">
+                <input type="hidden" name="qty" value="1">
+                <input type="hidden" name="warna" value="">
+                <button type="submit" name="aksi" value="keranjang" class="btn-outline text-sm" @disabled($produk['stok'] < 1)>+ Tambah ke Keranjang</button>
+                <button type="submit" name="aksi" value="beli" class="btn-primary text-sm" @disabled($produk['stok'] < 1)>Beli Sekarang</button>
+            </form>
 
             <div class="mt-4 flex gap-3 rounded-xl bg-cream-dark p-4 text-xs">
                 <span>🏠</span>
@@ -139,7 +144,7 @@
         <h2 class="heading text-2xl">Sering dibeli bersama</h2>
         <div class="mt-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
             @foreach ($terkait as $t)
-                <x-product-card :nama="$t['nama']" :harga="$t['harga']" :gambar="$t['gambar']" :slug="$t['slug']" />
+                <x-product-card :nama="$t['nama']" :harga="$t['harga']" :gambar="$t['gambar']" :slug="$t['slug']" :id="$t['id']" />
             @endforeach
         </div>
     </section>

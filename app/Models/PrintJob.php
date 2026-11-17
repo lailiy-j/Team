@@ -1,0 +1,106 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class PrintJob extends Model
+{
+    public const JENIS = [
+        'bw'    => 'Hitam-putih',
+        'warna' => 'Berwarna',
+    ];
+
+    public const UKURAN = ['A4', 'F4 / Folio', 'A3'];
+
+    /** Format teks halaman, mis. "1-5, 8, 11-13" */
+    public const POLA_HALAMAN = '/^\s*\d+\s*(-\s*\d+\s*)?(,\s*\d+\s*(-\s*\d+\s*)?)*$/';
+
+    /**
+     * The attributes that are mass assignable.
+     * 'harga', 'tarif', 'jumlah_halaman' sengaja tidak masuk: selalu dihitung di server.
+     *
+     * @var list<string>
+     */
+    protected $fillable = [
+        'user_id',
+        'file_path',
+        'file_nama',
+        'jenis',
+        'ukuran',
+        'halaman',
+        'salinan',
+        'catatan',
+    ];
+
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'jumlah_halaman' => 'integer',
+            'salinan' => 'integer',
+            'tarif' => 'integer',
+            'harga' => 'integer',
+        ];
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function order(): BelongsTo
+    {
+        return $this->belongsTo(Order::class);
+    }
+
+    /**
+     * Pesanan cetak yang masih di keranjang (belum di-checkout).
+     */
+    public function scopeDiKeranjang(Builder $query): void
+    {
+        $query->whereNull('order_id');
+    }
+
+    /**
+     * Hitung jumlah halaman dari teks, mis. "1-5, 8, 11-13" → 9.
+     * Rentang terbalik ("5-1") dihitung sama dengan "1-5".
+     */
+    public static function hitungHalaman(string $teks): int
+    {
+        $total = 0;
+
+        foreach (explode(',', $teks) as $bagian) {
+            $angka = array_map('intval', array_map('trim', explode('-', $bagian)));
+            $total += count($angka) === 2 ? abs($angka[1] - $angka[0]) + 1 : 1;
+        }
+
+        return $total;
+    }
+
+    /**
+     * Hitung ulang tarif & harga dari tarif toko saat ini.
+     */
+    public function hitungHarga(): void
+    {
+        $this->jumlah_halaman = static::hitungHalaman($this->halaman);
+        $this->tarif = Setting::tarifCetak()[$this->jenis];
+        $this->harga = $this->jumlah_halaman * $this->salinan * $this->tarif;
+    }
+
+    /**
+     * Ringkasan untuk keranjang / nota, mis. "Hitam-putih · A4 · Hal. 1-24 · 2 salinan".
+     */
+    public function getDetailAttribute(): string
+    {
+        $detail = self::JENIS[$this->jenis] . ' · ' . $this->ukuran . ' · Hal. ' . $this->halaman . ' · ' . $this->salinan . ' salinan';
+
+        return $this->catatan ? $detail . ' · Catatan: "' . $this->catatan . '"' : $detail;
+    }
+}

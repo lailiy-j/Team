@@ -2,14 +2,7 @@
 
 @section('title', 'Layanan Cetak Dokumen · Teman Abadi Makmur')
 
-@php
-    // ===== Tarif (contoh, nanti dari backend) =====
-    $tarif = [
-        'bw'    => ['label' => 'Hitam-putih', 'harga' => 200],
-        'warna' => ['label' => 'Berwarna',    'harga' => 1000],
-    ];
-    $ukuran = ['A4', 'F4 / Folio', 'A3'];
-@endphp
+{{-- Data dari PrintController@create: $tarif (dari pengaturan toko), $ukuran --}}
 
 @section('content')
 <div class="mx-auto max-w-6xl px-6 py-10">
@@ -20,8 +13,27 @@
         <a href="{{ route('chatbot') }}" class="font-semibold text-brand underline">AI Chatbot</a>.
     </p>
 
-    <form action="{{ route('keranjang') }}" method="GET" enctype="multipart/form-data"
-          class="mt-6 grid items-start gap-6 lg:grid-cols-[1fr_320px]">
+    @if ($errors->any())
+        <div class="mt-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            @foreach ($errors->all() as $e)
+                <p>{{ $e }}</p>
+            @endforeach
+        </div>
+    @endif
+
+    @guest
+        <div class="mt-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            <a href="{{ route('login') }}" class="font-semibold underline">Masuk</a> atau
+            <a href="{{ route('register') }}" class="font-semibold underline">daftar</a> dulu untuk mengajukan cetak.
+        </div>
+    @endguest
+
+    <form action="{{ route('cetak.store') }}" method="POST" enctype="multipart/form-data"
+          class="mt-6 grid items-start gap-6 lg:grid-cols-[1fr_320px]"
+          onsubmit="this.querySelectorAll('[type=submit]').forEach(b => b.disabled = true);">
+        @csrf
+        {{-- Tombol yang diklik tidak ikut terkirim kalau dinonaktifkan, jadi aksinya dicatat di sini --}}
+        <input type="hidden" name="aksi" id="aksi" value="keranjang">
 
         {{-- ================= FORM ================= --}}
         <div class="card space-y-6 p-6">
@@ -57,9 +69,9 @@
                     @foreach ($tarif as $kode => $t)
                         <label class="jenis cursor-pointer rounded-xl border p-4">
                             <input type="radio" name="jenis" value="{{ $kode }}" data-harga="{{ $t['harga'] }}"
-                                   class="sr-only" @checked($loop->first)>
+                                   class="sr-only" @checked(old('jenis', 'bw') === $kode)>
                             <p class="font-semibold">{{ $t['label'] }}</p>
-                            <p class="text-xs text-gray-500">Tarif contoh Rp{{ number_format($t['harga'], 0, ',', '.') }}/hal</p>
+                            <p class="text-xs text-gray-500">Rp{{ number_format($t['harga'], 0, ',', '.') }}/hal</p>
                         </label>
                     @endforeach
                 </div>
@@ -71,20 +83,20 @@
                     <label class="label">3. Ukuran kertas</label>
                     <select name="ukuran" class="input">
                         @foreach ($ukuran as $u)
-                            <option>{{ $u }}</option>
+                            <option @selected(old('ukuran') === $u)>{{ $u }}</option>
                         @endforeach
                     </select>
                 </div>
                 <div>
                     <label class="label">4. Halaman yang dicetak</label>
-                    <input type="text" name="halaman" id="halaman" value="1-24" class="input" placeholder="Semua halaman">
+                    <input type="text" name="halaman" id="halaman" value="{{ old('halaman') }}" class="input" placeholder="1-24" required>
                     <p class="mt-1 text-[11px] text-gray-500">Contoh: 1-5, 8, 11-13</p>
                 </div>
                 <div>
                     <label class="label">5. Jumlah salinan</label>
                     <div class="flex items-center overflow-hidden rounded-lg border border-gray-200 bg-gray-100">
                         <button type="button" onclick="ubahSalinan(-1)" class="h-11 w-10 hover:bg-gray-200">−</button>
-                        <input type="number" name="salinan" id="salinan" value="2" min="1"
+                        <input type="number" name="salinan" id="salinan" value="{{ old('salinan', 1) }}" min="1" max="100"
                                class="h-11 w-12 bg-white text-center font-semibold outline-none">
                         <button type="button" onclick="ubahSalinan(1)" class="h-11 w-10 hover:bg-gray-200">+</button>
                     </div>
@@ -95,7 +107,7 @@
             <div>
                 <label class="label">6. Catatan khusus</label>
                 <textarea name="catatan" rows="3" class="input"
-                          placeholder="Contoh: tolong dijilid mika biru, halaman 1 cover dicetak berwarna.">Tolong dijilid mika biru, halaman 1 cover dicetak berwarna.</textarea>
+                          placeholder="Contoh: tolong dijilid mika biru, halaman 1 cover dicetak berwarna.">{{ old('catatan') }}</textarea>
             </div>
         </div>
 
@@ -111,10 +123,10 @@
                 <span class="font-semibold">Estimasi</span>
                 <span id="est-total" class="font-heading text-2xl font-bold text-brand"></span>
             </div>
-            <p class="mt-2 text-xs text-gray-500">Tarif contoh — sesuaikan dengan harga toko. Biaya jilid/finishing dikonfirmasi admin.</p>
+            <p class="mt-2 text-xs text-gray-500">Harga final dihitung ulang oleh sistem. Biaya jilid/finishing dikonfirmasi admin.</p>
 
-            <button type="submit" class="btn-primary mt-4 w-full">Tambah ke Keranjang</button>
-            <button type="submit" formaction="{{ route('checkout') }}" class="btn-outline mt-3 w-full">Bayar Sekarang</button>
+            <button type="submit" onclick="document.getElementById('aksi').value = 'keranjang'" class="btn-primary mt-4 w-full">Tambah ke Keranjang</button>
+            <button type="submit" onclick="document.getElementById('aksi').value = 'bayar'" class="btn-outline mt-3 w-full">Bayar Sekarang</button>
         </aside>
     </form>
 </div>

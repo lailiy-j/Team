@@ -96,7 +96,7 @@
                 @foreach ($produk as $p)
                     <x-product-card :nama="$p['nama']" :kategori="$p['kategori']" :harga="$p['harga']"
                                     :info="'Stok ' . $p['stok'] . ' · Terjual ' . $p['terjual']"
-                                    :gambar="$p['gambar']" :bestSeller="$p['best']" :slug="$p['slug']" />
+                                    :gambar="$p['gambar']" :bestSeller="$p['best']" :slug="$p['slug']" :id="$p['id']" />
                 @endforeach
             </div>
         @endif

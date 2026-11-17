@@ -3,29 +3,10 @@
 @section('title', 'Nota Digital · Teman Abadi Makmur')
 @section('step', '3')
 
+{{-- Data dari NotaController@show: $nota, $menunggu, $qr (SVG berisi Order ID, null kalau belum terbit) --}}
 @php
-    // ===== Data dummy (nanti diganti data dari backend) =====
-    $nota = [
-        'order_id' => 'AM-241020-0187',
-        'waktu'    => '20 Okt 2026, 00:42 WIB',
-        'nama'     => 'Ainun Rara',
-        'metode'   => 'QRIS Toko · bukti diverifikasi admin',
-        'ambil'    => '[ALAMAT TOKO], Tasikmalaya',
-        'status'   => 2, // 1 Dibayar, 2 Diproses, 3 Siap Diambil, 4 Selesai
-        'items'    => [
-            ['nama' => 'Pulpen Gel 0.5 mm × 2',                     'harga' => 7000],
-            ['nama' => 'Buku Tulis 58 Lembar × 3',                  'harga' => 12000],
-            ['nama' => 'Kertas HVS A4 70gsm × 1',                   'harga' => 52000],
-            ['nama' => 'Cetak · Makalah_Biologi.pdf (24 hal × 2)', 'harga' => 9600],
-        ],
-    ];
-    // Demo: /nota?menunggu=1 → tampilan setelah bukti dikirim, sebelum diverifikasi admin
-    $menunggu = request()->boolean('menunggu');
-    if ($menunggu) {
-        $nota['status'] = 0;
-    }
-
-    $total = array_sum(array_column($nota['items'], 'harga'));
+    $total = $nota['total'];
+    $ditolak = $nota['ditolak'];
 
     $tahap = [
         1 => ['label' => 'Dibayar',      'ket' => 'terverifikasi'],
@@ -40,7 +21,12 @@
 
     {{-- ================= JUDUL ================= --}}
     <div class="text-center print:hidden">
-        @if ($menunggu)
+        @if ($ditolak)
+            <span class="mx-auto grid h-14 w-14 place-items-center rounded-full bg-brand text-2xl text-white">✕</span>
+            <h1 class="heading mt-4 text-3xl">Pembayaran ditolak</h1>
+            <p class="mt-2 text-sm text-gray-600">Alasan: <b>{{ $nota['alasan'] }}</b></p>
+            <p class="mt-1 text-sm text-gray-600">Silakan hubungi toko atau buat pesanan baru dengan bukti pembayaran yang benar.</p>
+        @elseif ($menunggu)
             <span class="mx-auto grid h-14 w-14 place-items-center rounded-full bg-amber-400 text-2xl text-white">⏳</span>
             <h1 class="heading mt-4 text-3xl">Bukti pembayaran terkirim!</h1>
             <p class="mt-2 text-sm text-gray-600">Admin sedang memverifikasi pembayaranmu. Order ID akan terbit setelah terverifikasi.</p>
@@ -63,7 +49,9 @@
                     <p class="text-[11px] text-white/70">Abadi Makmur · Stationery &amp; Printing</p>
                 </div>
             </div>
-            @if ($menunggu)
+            @if ($ditolak)
+                <span class="rounded-full bg-red-100 px-3 py-1 text-xs font-bold text-brand">DITOLAK</span>
+            @elseif ($menunggu)
                 <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-warning">MENUNGGU VERIFIKASI</span>
             @else
                 <span class="rounded-full bg-green-100 px-3 py-1 text-xs font-bold text-success">LUNAS · QRIS</span>
@@ -71,10 +59,10 @@
         </div>
 
         {{-- Order ID + QR (hanya muncul setelah diverifikasi) --}}
-        @if ($menunggu)
+        @if ($menunggu || $ditolak)
         <div class="border-b-2 border-dashed border-line px-6 py-5">
             <p class="text-[11px] font-bold tracking-widest text-gray-500">ORDER ID</p>
-            <p class="font-heading text-2xl font-bold text-gray-300">Menunggu verifikasi…</p>
+            <p class="font-heading text-2xl font-bold text-gray-300">{{ $ditolak ? 'Tidak terbit' : 'Menunggu verifikasi…' }}</p>
             <p class="mt-1 text-xs text-gray-500">Dikirim {{ $nota['waktu'] }} · a.n. {{ $nota['nama'] }}</p>
         </div>
         @else
@@ -88,12 +76,13 @@
                     ⧉ Salin Order ID
                 </button>
             </div>
-            <div class="rounded-xl border border-line p-2"><x-qr class="h-24 w-24" /></div>
+            {{-- QR berisi Order ID, di-scan admin saat pengambilan --}}
+            <div class="rounded-xl border border-line p-2">{!! $qr !!}</div>
         </div>
         @endif
 
         {{-- Status pesanan --}}
-        <div class="border-b border-line px-6 py-5">
+        <div class="border-b border-line px-6 py-5 {{ $ditolak ? 'hidden' : '' }}">
             <p class="text-sm font-semibold text-navy">Status pesanan</p>
             <ol class="mt-4 grid grid-cols-4 text-center">
                 @foreach ($tahap as $no => $t)
@@ -122,7 +111,7 @@
                 @endforeach
             </ul>
             <div class="mt-4 flex items-center justify-between">
-                <span class="font-semibold">{{ $menunggu ? 'Total' : 'Total dibayar' }}</span>
+                <span class="font-semibold">{{ $menunggu || $ditolak ? 'Total' : 'Total dibayar' }}</span>
                 <span class="font-heading text-2xl font-bold text-brand">Rp{{ number_format($total, 0, ',', '.') }}</span>
             </div>
             <div class="mt-2 flex justify-between text-xs text-gray-500"><span>Metode</span><span>{{ $nota['metode'] }}</span></div>
@@ -132,7 +121,7 @@
 
     {{-- ================= TOMBOL ================= --}}
     <div class="mt-6 grid gap-3 sm:grid-cols-2 print:hidden">
-        @if ($menunggu)
+        @if ($menunggu || $ditolak)
             <a href="{{ route('beranda') }}" class="btn-primary">Belanja Lagi</a>
         @else
             <button type="button" onclick="window.print()" class="btn-primary">Unduh Nota (PDF)</button>

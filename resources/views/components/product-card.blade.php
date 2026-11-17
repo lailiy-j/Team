@@ -12,6 +12,7 @@
     'gambar' => null,
     'bestSeller' => false,
     'slug' => 'pulpen-gel',
+    'id' => null,
 ])
 
 <div {{ $attributes->merge(['class' => 'group flex flex-col overflow-hidden rounded-xl border border-line bg-white transition hover:shadow-md']) }}>
@@ -41,8 +42,13 @@
 
         <div class="mt-auto flex items-center justify-between pt-3">
             <span class="font-bold text-brand">Rp{{ number_format($harga, 0, ',', '.') }}</span>
-            <button type="button" aria-label="Tambah ke keranjang"
-                    class="grid h-8 w-8 place-items-center rounded-md bg-brand text-lg text-white hover:bg-brand-dark">+</button>
+            {{-- Tambah 1 ke keranjang (tamu diarahkan ke login dulu) --}}
+            <form method="POST" action="{{ route('keranjang.store') }}">
+                @csrf
+                <input type="hidden" name="product_id" value="{{ $id }}">
+                <button type="submit" aria-label="Tambah ke keranjang"
+                        class="grid h-8 w-8 place-items-center rounded-md bg-brand text-lg text-white hover:bg-brand-dark">+</button>
+            </form>
         </div>
     </div>
 </div>

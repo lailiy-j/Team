@@ -10,31 +10,7 @@
     </div>
 @endsection
 
-@php
-    // ===== Data dummy (nanti diganti data dari backend) =====
-    $pesanan = [
-        ['id' => 'AM-241020-0187', 'nama' => 'Ainun Rara', 'hp' => '0812-xxxx-xxxx', 'sumber' => 'Web',     'total' => 80600, 'status' => 'Diproses',            'waktu' => '00:42',
-         'items' => [['Pulpen Gel 0.5 mm × 2', 7000], ['Buku Tulis 58 Lembar × 3', 12000], ['Kertas HVS A4 × 1', 52000], ['Cetak 24 hal × 2', 9600]],
-         'bukti' => 'bukti-qris-2010.jpg'],
-        ['id' => 'AM-241020-0186', 'nama' => 'Dimas P.',   'hp' => '0813-xxxx-xxxx', 'sumber' => 'Chatbot', 'total' => 23500, 'status' => 'Menunggu Verifikasi', 'waktu' => '00:31',
-         'items' => [['Pensil 2B Kayu × 3', 9000], ['Penghapus Putih Kecil × 2', 4000], ['Buku Tulis 38 Lembar × 3', 10500]],
-         'bukti' => 'bukti-qris-2009.jpg'],
-        ['id' => 'AM-241019-0185', 'nama' => 'Siti N.',    'hp' => '0857-xxxx-xxxx', 'sumber' => 'Web',     'total' => 52000, 'status' => 'Siap Diambil',        'waktu' => 'Kemarin',
-         'items' => [['Kertas HVS A4 70gsm × 1', 52000]],
-         'bukti' => 'bukti-qris-1908.jpg'],
-        ['id' => 'AM-241019-0184', 'nama' => 'Rizky A.',   'hp' => '0821-xxxx-xxxx', 'sumber' => 'Chatbot', 'total' => 31000, 'status' => 'Menunggu Verifikasi', 'waktu' => 'Kemarin',
-         'items' => [['Spidol Whiteboard × 1', 8000], ['Cetak 12 hal × 3', 7200], ['Map Plastik × 4', 15800]],
-         'bukti' => 'bukti-qris-1907.jpg'],
-        ['id' => 'AM-241019-0183', 'nama' => 'Laila F.',   'hp' => '0896-xxxx-xxxx', 'sumber' => 'Web',     'total' => 14000, 'status' => 'Diproses',            'waktu' => 'Kemarin',
-         'items' => [['Stabilo Highlighter × 1', 7500], ['Penggaris Besi 30 cm × 1', 6500]],
-         'bukti' => 'bukti-qris-1906.jpg'],
-        ['id' => 'AM-241018-0163', 'nama' => 'Ainun Rara', 'hp' => '0812-xxxx-xxxx', 'sumber' => 'Web',     'total' => 12000, 'status' => 'Selesai',             'waktu' => '18 Okt',
-         'items' => [['Cetak 40 hal × 1', 12000]],
-         'bukti' => 'bukti-qris-1801.jpg'],
-    ];
-
-    $tab = ['Semua', 'Menunggu Verifikasi', 'Diproses', 'Siap Diambil', 'Selesai'];
-@endphp
+{{-- Data dari Admin\OrderController@index: $pesanan, $tab --}}
 
 @section('content')
 
@@ -53,10 +29,23 @@
 <script>
     const PESANAN = @json($pesanan);
     const TAB = @json($tab);
+    const CSRF = @json(csrf_token());
+    const URL_AKSI = {
+        verifikasi: @json(route('admin.pesanan.verifikasi', '__ID__')),
+        tolak:      @json(route('admin.pesanan.tolak', '__ID__')),
+        status:     @json(route('admin.pesanan.status', '__ID__')),
+    };
+    // Nilai status yang dikirim ke server untuk tiap tombol
+    const KUNCI_STATUS = { 'Diproses': 'diproses', 'Siap Diambil': 'siap_diambil', 'Selesai': 'selesai' };
 
     let tabAktif = 'Semua';
-    let idAktif = PESANAN[0].id;
+    let idAktif = PESANAN[0]?.id ?? null;
     let kataCari = '';
+    let sibuk = false;
+
+    // Teks dari database di-escape sebelum dimasukkan ke HTML
+    const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const judul = p => p.kode ?? 'Pesanan #' + p.id;
 
     const warnaBadge = {
         'Diproses':            'bg-sky-100 text-navy',
@@ -85,19 +74,19 @@
     function renderDaftar() {
         const data = PESANAN.filter(p => {
             const cocokTab = tabAktif === 'Semua' || p.status === tabAktif;
-            const cocokCari = p.id.toLowerCase().includes(kataCari) || p.nama.toLowerCase().includes(kataCari);
+            const cocokCari = judul(p).toLowerCase().includes(kataCari) || p.nama.toLowerCase().includes(kataCari);
             return cocokTab && cocokCari;
         });
 
         document.getElementById('daftar').innerHTML = data.length ? data.map(p => `
-            <button type="button" onclick="pilihPesanan('${p.id}')"
+            <button type="button" onclick="pilihPesanan(${p.id})"
                     class="block w-full rounded-xl border p-4 text-left transition
                            ${p.id === idAktif ? 'border-brand bg-red-50' : 'border-transparent hover:bg-cream'}">
                 <div class="flex items-start justify-between gap-2">
-                    <p class="font-heading text-base font-bold text-navy">${p.id}</p>
-                    <span class="text-xs text-gray-500">${p.waktu}</span>
+                    <p class="font-heading text-base font-bold ${p.kode ? 'text-navy' : 'text-gray-400'}">${esc(judul(p))}</p>
+                    <span class="text-xs text-gray-500">${esc(p.waktu)}</span>
                 </div>
-                <p class="mt-0.5 text-sm text-gray-600">${p.nama} · ${p.sumber} · <b class="text-gray-900">${rupiah(p.total)}</b></p>
+                <p class="mt-0.5 text-sm text-gray-600">${esc(p.nama)} · ${esc(p.sumber)} · <b class="text-gray-900">${rupiah(p.total)}</b></p>
                 <div class="mt-2">${badge(p.status)}</div>
             </button>`).join('')
             : `<p class="p-8 text-center text-sm text-gray-400">Tidak ada pesanan.</p>`;
@@ -106,14 +95,24 @@
     // ---------- Detail kanan ----------
     function renderDetail() {
         const p = PESANAN.find(x => x.id === idAktif);
-        if (!p) { document.getElementById('detail').innerHTML = ''; return; }
+        if (!p) {
+            document.getElementById('detail').innerHTML = `<p class="py-10 text-center text-sm text-gray-400">Belum ada pesanan masuk.</p>`;
+            return;
+        }
 
         const menunggu = p.status === 'Menunggu Verifikasi';
+        const ditolak = p.status === 'Ditolak';
         const daftarItem = p.items.map(([nama, harga]) =>
-            `<li class="flex justify-between gap-3"><span>${nama}</span><span>${rupiah(harga)}</span></li>`).join('');
+            `<li class="flex justify-between gap-3"><span>${esc(nama)}</span><span>${rupiah(harga)}</span></li>`).join('');
+
+        const fileCetak = p.cetak.map(c => `
+            <li class="flex items-center justify-between gap-3 rounded-lg border border-line px-3 py-2">
+                <span class="min-w-0"><b class="block truncate">${esc(c.nama)}</b><span class="text-xs text-gray-500">${esc(c.detail)}</span></span>
+                <a href="${c.url}" class="shrink-0 font-semibold text-brand underline">Unduh</a>
+            </li>`).join('');
 
         const tombolStatus = ['Diproses', 'Siap Diambil', 'Selesai'].map(s => `
-            <button type="button" onclick="ubahStatus('${s}')" ${menunggu || p.status === 'Ditolak' ? 'disabled' : ''}
+            <button type="button" onclick="ubahStatus('${s}')" ${menunggu || ditolak ? 'disabled' : ''}
                     class="rounded-xl border py-3 font-semibold transition disabled:cursor-not-allowed disabled:opacity-40
                            ${p.status === s ? 'border-navy bg-navy text-white' : 'border-line bg-white text-navy hover:border-navy'}">
                 ${s}
@@ -123,8 +122,9 @@
             <div class="flex items-start justify-between gap-4">
                 <div>
                     <p class="text-xs font-bold tracking-widest text-gray-500">ORDER ID</p>
-                    <p class="font-heading text-3xl font-extrabold text-brand">${p.id}</p>
-                    <p class="mt-1 text-sm text-gray-600">${p.nama} · ${p.hp} · via ${p.sumber}</p>
+                    <p class="font-heading text-3xl font-extrabold ${p.kode ? 'text-brand' : 'text-gray-300'}">${esc(p.kode ?? 'Belum terbit')}</p>
+                    <p class="mt-1 text-sm text-gray-600">${esc(p.nama)} · ${esc(p.hp)} · via ${esc(p.sumber)}</p>
+                    ${p.catatan ? `<p class="mt-1 text-sm text-gray-600">Catatan: “${esc(p.catatan)}”</p>` : ''}
                 </div>
                 ${badge(p.status)}
             </div>
@@ -136,14 +136,21 @@
                     <div class="mt-3 flex justify-between border-t border-line pt-3 text-sm">
                         <b>Total</b><b class="text-brand">${rupiah(p.total)}</b>
                     </div>
+                    ${fileCetak ? `<p class="mt-5 font-semibold text-navy">File cetak</p><ul class="mt-2 space-y-2 text-sm">${fileCetak}</ul>` : ''}
                 </div>
                 <div>
                     <p class="font-semibold text-navy">Bukti pembayaran QRIS</p>
-                    {{-- Nanti diganti <img src="URL bukti dari storage"> --}}
-                    <div class="mt-2 grid h-44 place-items-center rounded-xl bg-[#ebe4d6] text-sm text-gray-500">[${p.bukti}]</div>
+                    <a href="${p.bukti}" target="_blank" title="Buka ukuran penuh">
+                        <img src="${p.bukti}" alt="Bukti pembayaran" class="mt-2 max-h-64 w-full rounded-xl bg-[#ebe4d6] object-contain">
+                    </a>
                     <p class="mt-2 text-xs text-gray-500">QRIS Toko · cocokkan nominal ${rupiah(p.total)}</p>
                 </div>
             </div>
+
+            ${ditolak ? `
+            <div class="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-brand">
+                <b>Ditolak:</b> ${esc(p.alasan)}
+            </div>` : ''}
 
             ${menunggu ? `
             <div class="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-5">
@@ -159,11 +166,40 @@
             <p class="mt-6 font-semibold text-navy">Ubah status pesanan</p>
             <div class="mt-2 grid grid-cols-3 gap-3">${tombolStatus}</div>
             <p class="mt-2 text-xs text-gray-500">
-                ${menunggu ? 'Verifikasi pembayaran dulu sebelum mengubah status.' : 'Pelanggan otomatis melihat perubahan status di dashboard mereka.'}
-            </p>`;
+                ${menunggu ? 'Verifikasi pembayaran dulu sebelum mengubah status.' : (ditolak ? 'Pesanan ditolak tidak bisa diubah statusnya.' : 'Pelanggan otomatis melihat perubahan status di dashboard mereka.')}
+            </p>
+            <a href="${p.nota}" target="_blank" class="mt-4 inline-block text-sm font-semibold text-brand underline">Lihat nota pelanggan</a>`;
     }
 
     function renderSemua() { renderTab(); renderDaftar(); renderDetail(); }
+
+    // ---------- Kirim aksi ke server ----------
+    async function kirim(aksi, method, body) {
+        if (sibuk) return null;
+        sibuk = true;
+        try {
+            const res = await fetch(URL_AKSI[aksi].replace('__ID__', idAktif), {
+                method,
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': CSRF },
+                body: JSON.stringify(body ?? {}),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                toast(data.pesan ?? data.message ?? 'Gagal, coba lagi');
+                return null;
+            }
+            // Ganti data pesanan dengan versi terbaru dari server
+            Object.assign(PESANAN.find(p => p.id === idAktif), data.pesanan);
+            toast(data.pesan);
+            renderSemua();
+            return data;
+        } catch (e) {
+            toast('Koneksi gagal, coba lagi');
+            return null;
+        } finally {
+            sibuk = false;
+        }
+    }
 
     // ---------- Aksi ----------
     function pilihTab(t) {
@@ -176,22 +212,18 @@
     function pilihPesanan(id) { idAktif = id; renderSemua(); }
 
     function ubahStatus(s) {
-        PESANAN.find(p => p.id === idAktif).status = s;
-        toast(idAktif + ' → ' + s);
-        renderSemua();
+        kirim('status', 'PATCH', { status: KUNCI_STATUS[s] });
     }
 
     function verifikasi() {
-        PESANAN.find(p => p.id === idAktif).status = 'Diproses';
-        toast('Pembayaran terverifikasi · Order ID terbit');
-        renderSemua();
+        kirim('verifikasi', 'POST');
     }
 
     function tolak() {
-        if (!confirm('Tolak bukti pembayaran ' + idAktif + '?')) return;
-        PESANAN.find(p => p.id === idAktif).status = 'Ditolak';
-        toast('Bukti pembayaran ditolak');
-        renderSemua();
+        const alasan = prompt('Alasan menolak bukti pembayaran (dilihat pelanggan):', 'Nominal transfer tidak sesuai');
+        if (alasan === null) return;
+        if (!alasan.trim()) return toast('Alasan wajib diisi');
+        kirim('tolak', 'POST', { alasan: alasan.trim() });
     }
 
     document.getElementById('cari').addEventListener('input', e => {

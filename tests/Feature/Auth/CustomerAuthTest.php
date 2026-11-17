@@ -87,7 +87,8 @@ class CustomerAuthTest extends TestCase
         $this->actingAs($user)->get($url)->assertRedirect(route('akun'))->assertSessionHas('success');
         $this->assertTrue($user->fresh()->hasVerifiedEmail());
 
-        $this->actingAs($user->fresh())->get('/checkout')->assertOk();
+        // Sudah terverifikasi → lolos ke checkout (keranjang kosong dialihkan ke keranjang, bukan ke verifikasi)
+        $this->actingAs($user->fresh())->get('/checkout')->assertRedirect(route('keranjang'));
     }
 
     public function test_link_verifikasi_palsu_ditolak(): void

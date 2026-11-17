@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Order;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -28,14 +29,40 @@ class AccountController extends Controller
             'terverifikasi' => $u->hasVerifiedEmail(),
         ];
 
-        // TODO: isi dari tabel pesanan setelah fitur pesanan dibuat
+        $pesanan = $u->orders()->with(['items', 'printJobs'])->latest('id')->get();
+
         $statistik = [
-            ['label' => 'Pesanan aktif', 'nilai' => 0, 'warna' => 'text-navy'],
-            ['label' => 'Siap diambil',  'nilai' => 0, 'warna' => 'text-success'],
-            ['label' => 'Total pesanan', 'nilai' => 0, 'warna' => 'text-navy'],
+            ['label' => 'Pesanan aktif', 'nilai' => $pesanan->whereIn('status', [Order::MENUNGGU, Order::DIPROSES, Order::SIAP])->count(), 'warna' => 'text-navy'],
+            ['label' => 'Siap diambil',  'nilai' => $pesanan->where('status', Order::SIAP)->count(), 'warna' => 'text-success'],
+            ['label' => 'Total pesanan', 'nilai' => $pesanan->count(), 'warna' => 'text-navy'],
         ];
-        $terbaru = null;
-        $riwayat = [];
+
+        // Pesanan terbaru yang masih berjalan (kalau tidak ada, yang paling baru)
+        $o = $pesanan->first(fn (Order $o) => in_array($o->status, [Order::MENUNGGU, Order::DIPROSES, Order::SIAP], true))
+            ?? $pesanan->first();
+
+        $terbaru = $o ? [
+            'order_id' => $o->kode ?? 'Menunggu verifikasi',
+            'status'   => $o->tahap,
+            'pesan'    => match ($o->status) {
+                Order::MENUNGGU => 'Admin sedang memverifikasi bukti pembayaranmu. Order ID terbit setelah terverifikasi.',
+                Order::DIPROSES => 'Toko sedang menyiapkan ' . $o->ringkasan . '. Kamu akan dikabari saat siap diambil.',
+                Order::SIAP     => 'Pesanan siap diambil! Tunjukkan Order ID ' . $o->kode . ' ke kasir.',
+                Order::SELESAI  => 'Pesanan sudah diambil. Terima kasih sudah berbelanja!',
+                Order::DITOLAK  => 'Pembayaran ditolak: ' . $o->alasan_tolak,
+                default         => '',
+            },
+            'url'      => route('nota', $o),
+        ] : null;
+
+        $riwayat = $pesanan->map(fn (Order $o) => [
+            'id'      => $o->kode ?? '—',
+            'tanggal' => $o->created_at->locale('id')->isoFormat('D MMM Y'),
+            'isi'     => $o->ringkasan,
+            'total'   => $o->total,
+            'status'  => $o->status_label,
+            'url'     => route('nota', $o),
+        ])->all();
 
         return view('pages.user.dashboard', compact('user', 'statistik', 'terbaru', 'riwayat'));
     }

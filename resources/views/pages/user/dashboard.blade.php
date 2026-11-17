@@ -6,7 +6,7 @@
 @php
     $tahap = [1 => 'Dibayar', 2 => 'Diproses', 3 => 'Siap Diambil', 4 => 'Selesai'];
 
-    $filter = ['Semua', 'Diproses', 'Siap Diambil', 'Selesai'];
+    $filter = ['Semua', 'Menunggu Verifikasi', 'Diproses', 'Siap Diambil', 'Selesai'];
 
     $menu = [
         // 'tab' = bagian di halaman ini; tanpa 'tab' = pindah halaman
@@ -97,7 +97,7 @@
                     <p class="text-xs font-bold tracking-widest text-white/70">PESANAN TERBARU · LIVE</p>
                     <p class="font-heading text-2xl font-bold">{{ $terbaru['order_id'] }}</p>
                 </div>
-                <a href="{{ route('nota') }}" class="rounded-lg bg-white px-5 py-2.5 text-sm font-semibold text-navy hover:bg-cream">Lihat Nota</a>
+                <a href="{{ $terbaru['url'] }}" class="rounded-lg bg-white px-5 py-2.5 text-sm font-semibold text-navy hover:bg-cream">Lihat Nota</a>
             </div>
 
             <div class="mt-5 grid grid-cols-4 gap-2">
@@ -149,7 +149,7 @@
                                 <td class="px-2 py-3.5 font-semibold">Rp{{ number_format($r['total'], 0, ',', '.') }}</td>
                                 <td class="px-2 py-3.5"><x-badge :status="$r['status']" /></td>
                                 <td class="px-2 py-3.5 text-right">
-                                    <a href="{{ route('nota') }}" class="font-semibold text-brand underline">Detail</a>
+                                    <a href="{{ $r['url'] }}" class="font-semibold text-brand underline">Detail</a>
                                 </td>
                             </tr>
                         @endforeach

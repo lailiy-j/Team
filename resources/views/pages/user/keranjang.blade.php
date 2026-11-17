@@ -3,20 +3,7 @@
 @section('title', 'Keranjang Belanja · Teman Abadi Makmur')
 @section('step', '1')
 
-@php
-    // ===== Data dummy (nanti diganti data dari backend) =====
-    $items = [
-        ['nama' => 'Pulpen Gel 0.5 mm',     'varian' => 'Tinta hitam', 'harga' => 3500,  'qty' => 2, 'gambar' => 'images/produk/pulpen-gel.jpeg'],
-        ['nama' => 'Buku Tulis 58 Lembar',  'varian' => 'Bergaris',    'harga' => 4000,  'qty' => 3, 'gambar' => 'images/produk/buku-tulis-58.jpeg'],
-        ['nama' => 'Kertas HVS A4 70gsm',   'varian' => '1 rim',       'harga' => 52000, 'qty' => 1, 'gambar' => 'images/produk/hvs-a4.jpeg'],
-    ];
-
-    $cetak = [
-        'file'   => 'Makalah_Biologi.pdf',
-        'detail' => 'Hitam-putih · Hal. 1–24 · 2 salinan · Catatan: "dijilid"',
-        'harga'  => 9600,
-    ];
-@endphp
+{{-- Data dari CartController@index: $items (produk), $cetak (pesanan cetak) --}}
 
 @section('content')
 <a href="{{ route('katalog') }}" class="text-xs font-semibold text-brand">← Lanjut belanja</a>
@@ -28,9 +15,17 @@
 
     {{-- ================= DAFTAR ITEM ================= --}}
     <div class="space-y-4">
+        @if ($items->isEmpty() && $cetak->isEmpty())
+            <div class="card p-10 text-center text-sm text-gray-500">
+                Keranjang masih kosong.
+                <a href="{{ route('katalog') }}" class="mt-2 block font-semibold text-brand underline">Mulai belanja</a>
+            </div>
+        @endif
+
+        @if ($items->isNotEmpty())
         <div class="card divide-y divide-line px-4" id="daftar-item">
             @foreach ($items as $item)
-                <div class="item flex flex-wrap items-center gap-4 py-4" data-harga="{{ $item['harga'] }}">
+                <div class="item flex flex-wrap items-center gap-4 py-4" data-id="{{ $item['id'] }}" data-harga="{{ $item['harga'] }}" data-stok="{{ $item['stok'] }}">
                     <div class="h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-cream-dark">
                         @if (! empty($item['gambar']))
                             <img src="{{ asset($item['gambar']) }}" alt="" class="h-full w-full object-cover">
@@ -45,7 +40,7 @@
 
                     <div class="flex items-center overflow-hidden rounded-lg border border-line">
                         <button type="button" class="btn-kurang h-8 w-8 bg-gray-50 hover:bg-gray-100">−</button>
-                        <input type="number" value="{{ $item['qty'] }}" min="1" class="qty h-8 w-10 border-x border-line text-center text-sm outline-none">
+                        <input type="number" value="{{ $item['qty'] }}" min="1" max="{{ $item['stok'] }}" class="qty h-8 w-10 border-x border-line text-center text-sm outline-none">
                         <button type="button" class="btn-tambah h-8 w-8 bg-gray-50 hover:bg-gray-100">+</button>
                     </div>
 
@@ -57,21 +52,26 @@
                 </div>
             @endforeach
         </div>
+        @endif
 
         {{-- Item layanan cetak --}}
-        @if ($cetak)
+        @foreach ($cetak as $c)
             <div class="card flex flex-wrap items-center gap-4 p-4">
                 <span class="grid h-11 w-11 place-items-center rounded-lg bg-navy text-white">
                     <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M6 9V2h12v7"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v8H6z"/></svg>
                 </span>
                 <div class="min-w-40 flex-1">
-                    <p class="font-semibold">Cetak Dokumen · {{ $cetak['file'] }}</p>
-                    <p class="text-xs text-gray-500">{{ $cetak['detail'] }}</p>
+                    <p class="font-semibold">Cetak Dokumen · {{ $c['file'] }}</p>
+                    <p class="text-xs text-gray-500">{{ $c['detail'] }}</p>
                 </div>
-                <a href="{{ route('cetak') }}" class="text-sm font-semibold text-brand underline">Ubah</a>
-                <p class="w-24 text-right font-bold">Rp{{ number_format($cetak['harga'], 0, ',', '.') }}</p>
+                <form method="POST" action="{{ route('keranjang.cetak.destroy', $c['id']) }}" onsubmit="return confirm('Hapus pesanan cetak ini?')">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="text-sm font-semibold text-brand underline">Hapus</button>
+                </form>
+                <p class="w-24 text-right font-bold">Rp{{ number_format($c['harga'], 0, ',', '.') }}</p>
             </div>
-        @endif
+        @endforeach
 
         <a href="{{ route('cetak') }}"
            class="block rounded-2xl border-2 border-dashed border-[#e3d2b3] py-4 text-center text-sm font-semibold text-navy hover:bg-cream-dark">
@@ -84,44 +84,88 @@
         <h2 class="heading text-lg">Ringkasan Belanja</h2>
         <dl class="mt-4 space-y-2 text-sm">
             <div class="flex justify-between"><dt class="text-gray-500">Produk (<span id="ringkas-qty"></span>)</dt><dd id="ringkas-produk"></dd></div>
-            <div class="flex justify-between"><dt class="text-gray-500">Layanan cetak</dt><dd>Rp{{ number_format($cetak['harga'] ?? 0, 0, ',', '.') }}</dd></div>
+            <div class="flex justify-between"><dt class="text-gray-500">Layanan cetak</dt><dd>Rp{{ number_format($cetak->sum('harga'), 0, ',', '.') }}</dd></div>
             <div class="flex justify-between"><dt class="text-gray-500">Ongkos kirim</dt><dd class="font-semibold text-success">Pick-up · Rp0</dd></div>
         </dl>
         <div class="mt-4 flex items-center justify-between border-t border-line pt-4">
             <span class="font-semibold">Total</span>
             <span id="ringkas-total" class="font-heading text-2xl font-bold text-brand"></span>
         </div>
-        <a href="{{ route('checkout') }}" class="btn-primary mt-4 w-full">Checkout</a>
+        @if ($items->isNotEmpty() || $cetak->isNotEmpty())
+            <a href="{{ route('checkout') }}" class="btn-primary mt-4 w-full">Checkout</a>
+        @endif
         <p class="mt-3 text-xs text-gray-500">Pesanan diambil langsung di toko. Order ID terbit setelah pembayaran QRIS terverifikasi.</p>
     </aside>
 </div>
 
 <script>
-    const HARGA_CETAK = {{ $cetak['harga'] ?? 0 }};
+    const HARGA_CETAK = {{ $cetak->sum('harga') }};
+    const JUMLAH_CETAK = {{ $cetak->count() }};
+    const CSRF = @json(csrf_token());
+    const URL_ITEM = @json(route('keranjang.update', '__ID__'));
     const rupiah = n => 'Rp' + n.toLocaleString('id-ID');
 
+    // Total di sini hanya tampilan; total final dihitung ulang di server saat checkout
     function hitung() {
         let totalQty = 0, totalProduk = 0;
         document.querySelectorAll('.item').forEach(row => {
-            const qty = Math.max(1, parseInt(row.querySelector('.qty').value) || 1);
-            row.querySelector('.qty').value = qty;
+            const qty = parseInt(row.querySelector('.qty').value) || 1;
             const sub = qty * parseInt(row.dataset.harga);
             row.querySelector('.subtotal').textContent = rupiah(sub);
             totalQty += qty;
             totalProduk += sub;
         });
-        document.getElementById('jumlah-item').textContent = totalQty;
+        document.getElementById('jumlah-item').textContent = totalQty + JUMLAH_CETAK;
         document.getElementById('ringkas-qty').textContent = totalQty;
         document.getElementById('ringkas-produk').textContent = rupiah(totalProduk);
         document.getElementById('ringkas-total').textContent = rupiah(totalProduk + HARGA_CETAK);
     }
 
+    async function kirim(row, method, body) {
+        const res = await fetch(URL_ITEM.replace('__ID__', row.dataset.id), {
+            method,
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': CSRF },
+            body: body ? JSON.stringify(body) : undefined,
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message ?? data.pesan ?? 'Gagal menyimpan, coba lagi.');
+        return data;
+    }
+
+    // Simpan jumlah ke server (ditunda sebentar supaya klik +/− beruntun hanya dikirim sekali)
+    function simpanQty(row) {
+        const input = row.querySelector('.qty');
+        const stok = parseInt(row.dataset.stok);
+        input.value = Math.min(stok, Math.max(1, parseInt(input.value) || 1));
+        hitung();
+
+        clearTimeout(row._timer);
+        row._timer = setTimeout(async () => {
+            try {
+                const data = await kirim(row, 'PATCH', { qty: parseInt(input.value) });
+                input.value = data.qty;
+            } catch (e) {
+                alert(e.message);
+            }
+            hitung();
+        }, 400);
+    }
+
     document.querySelectorAll('.item').forEach(row => {
         const input = row.querySelector('.qty');
-        row.querySelector('.btn-kurang').onclick = () => { input.value = Math.max(1, input.value - 1); hitung(); };
-        row.querySelector('.btn-tambah').onclick = () => { input.value = +input.value + 1; hitung(); };
-        row.querySelector('.btn-hapus').onclick = () => { row.remove(); hitung(); };
-        input.oninput = hitung;
+        row.querySelector('.btn-kurang').onclick = () => { input.value = +input.value - 1; simpanQty(row); };
+        row.querySelector('.btn-tambah').onclick = () => { input.value = +input.value + 1; simpanQty(row); };
+        input.onchange = () => simpanQty(row);
+        row.querySelector('.btn-hapus').onclick = async () => {
+            try {
+                await kirim(row, 'DELETE');
+                row.remove();
+                hitung();
+                if (!document.querySelector('.item') && !JUMLAH_CETAK) location.reload();
+            } catch (e) {
+                alert(e.message);
+            }
+        };
     });
 
     hitung();

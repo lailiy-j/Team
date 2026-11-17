@@ -96,6 +96,7 @@ class ProductController extends Controller
         $p = Product::with(['category', 'images'])->where('slug', $slug)->firstOrFail();
 
         $produk = [
+            'id'          => $p->id,
             'nama'        => $p->nama,
             'kategori'    => $p->category->nama,
             'harga'       => $p->harga,
@@ -128,6 +129,7 @@ class ProductController extends Controller
         }
 
         $terkait = $terkait->map(fn (Product $t) => [
+            'id'     => $t->id,
             'nama'   => $t->nama,
             'harga'  => $t->harga,
             'gambar' => $t->gambar,
@@ -143,6 +145,7 @@ class ProductController extends Controller
     private function toCard(Product $p): array
     {
         return [
+            'id'       => $p->id,
             'nama'     => $p->nama,
             'kategori' => $p->category->nama,
             'harga'    => $p->harga,

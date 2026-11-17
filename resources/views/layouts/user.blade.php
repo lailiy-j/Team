@@ -16,6 +16,11 @@
         <x-footer />
     @endif
 
+    {{-- Halaman akun punya toast sendiri --}}
+    @unless (request()->routeIs('akun'))
+        <x-flash />
+    @endunless
+
     {{-- Tombol melayang "Tanya AI" --}}
     @unless (request()->routeIs('chatbot'))
         <a href="{{ route('chatbot') }}"

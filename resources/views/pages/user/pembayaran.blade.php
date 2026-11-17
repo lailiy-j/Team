@@ -3,24 +3,24 @@
 @section('title', 'Checkout & Pembayaran · Teman Abadi Makmur')
 @section('step', '2')
 
-@php
-    // ===== Data dummy (nanti diganti data dari backend) =====
-    $rincian = [
-        ['nama' => 'Pulpen Gel 0.5 mm × 2',       'harga' => 7000],
-        ['nama' => 'Buku Tulis 58 Lembar × 3',    'harga' => 12000],
-        ['nama' => 'Kertas HVS A4 70gsm × 1',     'harga' => 52000],
-        ['nama' => 'Cetak · Makalah_Biologi.pdf', 'harga' => 9600, 'ket' => '24 hal × 2 salinan'],
-    ];
-    $total = array_sum(array_column($rincian, 'harga'));
-@endphp
+{{-- Data dari CheckoutController@create: $rincian, $total, $pemesan, $qrisToko --}}
 
 @section('content')
 <a href="{{ route('keranjang') }}" class="text-xs font-semibold text-brand">← Kembali ke keranjang</a>
 <h1 class="heading mt-2 text-3xl">Checkout &amp; Pembayaran</h1>
 
-{{-- Demo: setelah submit masuk ke nota versi "menunggu verifikasi" --}}
-<form action="{{ route('nota') }}" method="GET" enctype="multipart/form-data"
-      class="mt-6 grid items-start gap-6 lg:grid-cols-[1fr_320px]">
+@if ($errors->any())
+    <div class="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        @foreach ($errors->all() as $e)
+            <p>{{ $e }}</p>
+        @endforeach
+    </div>
+@endif
+
+<form action="{{ route('checkout.store') }}" method="POST" enctype="multipart/form-data"
+      class="mt-6 grid items-start gap-6 lg:grid-cols-[1fr_320px]"
+      onsubmit="const b = this.querySelector('[type=submit]'); b.disabled = true; b.textContent = 'Mengirim...';">
+    @csrf
 
     <div class="space-y-5">
         {{-- ================= 1. DATA PEMESAN ================= --}}
@@ -29,15 +29,15 @@
             <div class="mt-4 grid gap-4 sm:grid-cols-2">
                 <div>
                     <label class="label text-xs">Nama lengkap</label>
-                    <input type="text" name="nama" value="Ainun Rara" class="input" required>
+                    <input type="text" name="nama" value="{{ old('nama', $pemesan['nama']) }}" class="input" required>
                 </div>
                 <div>
                     <label class="label text-xs">No. WhatsApp</label>
-                    <input type="tel" name="whatsapp" value="0812-xxxx-xxxx" class="input" required>
+                    <input type="tel" name="whatsapp" value="{{ old('whatsapp', $pemesan['whatsapp']) }}" placeholder="081234567890" class="input" required>
                 </div>
                 <div class="sm:col-span-2">
                     <label class="label text-xs">Catatan untuk toko (opsional)</label>
-                    <input type="text" name="catatan" placeholder="Contoh: saya ambil sore hari" class="input">
+                    <input type="text" name="catatan" value="{{ old('catatan') }}" maxlength="255" placeholder="Contoh: saya ambil sore hari" class="input">
                 </div>
             </div>
         </section>
@@ -49,7 +49,7 @@
                 <span>🏠</span>
                 <div class="text-sm">
                     <p><b>Ambil di toko Abadi Makmur</b> · gratis</p>
-                    <p class="text-gray-500">[ALAMAT TOKO], Tasikmalaya · [JAM OPERASIONAL]</p>
+                    <p class="text-gray-500">{{ config('app.alamat_toko') }} · {{ config('app.jam_toko') }}</p>
                 </div>
             </div>
         </section>
@@ -60,9 +60,15 @@
             <p class="mt-1 text-sm text-gray-500">Scan QRIS toko, bayar sesuai nominal, lalu unggah bukti pembayaran.</p>
 
             <div class="mt-4 flex flex-wrap items-start gap-6 rounded-xl bg-cream-dark/60 p-5">
-                {{-- Ganti <x-qr /> dengan gambar QRIS asli toko, contoh:
-                     <img src="{{ asset('images/qris-toko.png') }}" class="h-44 w-44" alt="QRIS Toko"> --}}
-                <div class="rounded-xl border border-line bg-white p-3"><x-qr class="h-40 w-40" color="#12364f" /></div>
+                {{-- QRIS asli toko: simpan gambarnya di public/images/qris-toko.png --}}
+                <div class="rounded-xl border border-line bg-white p-3">
+                    @if ($qrisToko)
+                        <img src="{{ asset($qrisToko) }}" class="h-44 w-44 object-contain" alt="QRIS Toko Abadi Makmur">
+                    @else
+                        <x-qr class="h-40 w-40" color="#12364f" />
+                        <p class="mt-1 text-center text-[10px] text-brand">Contoh · QRIS toko belum dipasang</p>
+                    @endif
+                </div>
 
                 <div class="min-w-56 flex-1">
                     <p class="text-xs font-bold tracking-wide text-gray-600">QRIS TOKO ABADI MAKMUR</p>
@@ -108,7 +114,6 @@
             <span class="font-semibold">Total bayar</span>
             <span class="font-heading text-2xl font-bold text-brand">Rp{{ number_format($total, 0, ',', '.') }}</span>
         </div>
-        <input type="hidden" name="menunggu" value="1">
         <button type="submit" class="btn-primary mt-4 w-full">Kirim Bukti Pembayaran</button>
         <p class="mt-3 text-xs text-gray-500">
             Dengan melanjutkan, kamu menyetujui syarat pengambilan: barang diambil di toko dengan menunjukkan Order ID.

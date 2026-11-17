@@ -123,7 +123,7 @@
     <div class="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         @foreach ($bestSeller as $p)
             <x-product-card :nama="$p['nama']" :kategori="$p['kategori']" :harga="$p['harga']"
-                            :info="$p['info']" :gambar="$p['gambar']" :bestSeller="true" :slug="$p['slug']" />
+                            :info="$p['info']" :gambar="$p['gambar']" :bestSeller="true" :slug="$p['slug']" :id="$p['id']" />
         @endforeach
     </div>
 </section>

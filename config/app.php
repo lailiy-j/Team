@@ -15,6 +15,10 @@ return [
 
     'name' => env('APP_NAME', 'Laravel'),
 
+    // Info toko untuk halaman checkout & nota (isi di .env)
+    'alamat_toko' => env('ALAMAT_TOKO', '[ALAMAT TOKO], Tasikmalaya'),
+    'jam_toko' => env('JAM_TOKO', '[JAM OPERASIONAL]'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment

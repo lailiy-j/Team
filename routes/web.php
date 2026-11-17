@@ -7,6 +7,11 @@ use App\Http\Controllers\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\PasswordResetController;
+use App\Http\Controllers\Admin\OrderController as AdminOrderController;
+use App\Http\Controllers\CartController;
+use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\NotaController;
+use App\Http\Controllers\PrintController;
 use App\Http\Controllers\ProductController;
 use Illuminate\Support\Facades\Route;
 
@@ -20,13 +25,26 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [ProductController::class, 'beranda'])->name('beranda');
 Route::get('/katalog', [ProductController::class, 'index'])->name('katalog');
 Route::get('/katalog/{slug}', [ProductController::class, 'show'])->name('produk.detail');
-Route::view('/layanan-cetak', 'pages.user.form-cetak')->name('cetak');
+Route::get('/layanan-cetak', [PrintController::class, 'create'])->name('cetak');
 Route::view('/tanya-ai', 'pages.user.chatbot')->name('chatbot');
 
-// Alur belanja
-Route::view('/keranjang', 'pages.user.keranjang')->name('keranjang');
-Route::view('/checkout', 'pages.user.pembayaran')->middleware(['auth', 'verified'])->name('checkout');
-Route::view('/nota', 'pages.user.nota')->name('nota');
+// Alur belanja (wajib login; checkout wajib email terverifikasi)
+Route::middleware('auth')->group(function () {
+    Route::get('/keranjang', [CartController::class, 'index'])->name('keranjang');
+    Route::post('/keranjang', [CartController::class, 'store'])->name('keranjang.store');
+    Route::patch('/keranjang/{cartItem}', [CartController::class, 'update'])->name('keranjang.update');
+    Route::delete('/keranjang/{cartItem}', [CartController::class, 'destroy'])->name('keranjang.destroy');
+    Route::delete('/keranjang/cetak/{printJob}', [CartController::class, 'destroyCetak'])->name('keranjang.cetak.destroy');
+    Route::post('/layanan-cetak', [PrintController::class, 'store'])->name('cetak.store');
+
+    Route::middleware('verified')->group(function () {
+        Route::get('/checkout', [CheckoutController::class, 'create'])->name('checkout');
+        Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
+    });
+
+    Route::get('/nota/{order}', [NotaController::class, 'show'])->name('nota');
+    Route::get('/nota/{order}/bukti', [NotaController::class, 'bukti'])->name('nota.bukti');
+});
 
 // Akun (wajib login)
 Route::middleware('auth')->group(function () {
@@ -77,7 +95,12 @@ Route::prefix('admin')->name('admin.')->group(function () {
     // Protected admin pages
     Route::middleware(['auth', 'admin'])->group(function () {
         Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
-        Route::view('/pesanan', 'pages.admin.pesanan')->name('pesanan');
+        Route::get('/pesanan', [AdminOrderController::class, 'index'])->name('pesanan');
+        Route::post('/pesanan/{order}/verifikasi', [AdminOrderController::class, 'verifikasi'])->name('pesanan.verifikasi');
+        Route::post('/pesanan/{order}/tolak', [AdminOrderController::class, 'tolak'])->name('pesanan.tolak');
+        Route::patch('/pesanan/{order}/status', [AdminOrderController::class, 'ubahStatus'])->name('pesanan.status');
+        Route::get('/pesanan/{order}/bukti', [NotaController::class, 'bukti'])->name('pesanan.bukti');
+        Route::get('/cetak/{printJob}/unduh', [AdminOrderController::class, 'unduhCetak'])->name('cetak.unduh');
         Route::view('/pesanan-cetak', 'pages.admin.pesanan-cetak')->name('cetak');
         Route::get('/produk', [AdminProductController::class, 'index'])->name('produk');
         Route::post('/produk', [AdminProductController::class, 'store'])->name('produk.store');

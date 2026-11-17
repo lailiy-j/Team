@@ -34,7 +34,12 @@
 
         <a href="{{ route('keranjang') }}" class="relative text-navy" aria-label="Keranjang">
             <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 3h2l2.4 12.2a2 2 0 0 0 2 1.6h8.2a2 2 0 0 0 2-1.5L21 8H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>
-            <span class="absolute -right-2 -top-2 grid h-4 w-4 place-items-center rounded-full bg-brand text-[10px] font-bold text-white">3</span>
+            @auth
+                @php $jumlahKeranjang = auth()->user()->jumlahKeranjang(); @endphp
+                @if ($jumlahKeranjang > 0)
+                    <span class="absolute -right-2 -top-2 grid h-4 min-w-4 place-items-center rounded-full bg-brand px-1 text-[10px] font-bold text-white">{{ $jumlahKeranjang > 99 ? '99+' : $jumlahKeranjang }}</span>
+                @endif
+            @endauth
         </a>
 
         @auth

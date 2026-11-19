@@ -38,6 +38,7 @@ class PrintController extends Controller
             'halaman' => ['required', 'string', 'max:100', 'regex:' . PrintJob::POLA_HALAMAN],
             'salinan' => ['required', 'integer', 'min:1', 'max:100'],
             'catatan' => ['nullable', 'string', 'max:500'],
+            'sumber'  => ['nullable', 'in:web,chatbot'],
         ], [
             'dokumen.required' => 'Unggah dokumen yang mau dicetak.',
             'dokumen.mimes'    => 'File harus PDF, DOCX, JPG, atau PNG.',
@@ -63,6 +64,7 @@ class PrintController extends Controller
             'halaman'   => $data['halaman'],
             'salinan'   => $data['salinan'],
             'catatan'   => $data['catatan'] ?? null,
+            'sumber'    => $data['sumber'] ?? 'web',
         ]);
         $job->hitungHarga();
         $job->save();

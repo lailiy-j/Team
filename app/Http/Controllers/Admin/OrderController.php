@@ -8,6 +8,7 @@ use App\Models\OrderItem;
 use App\Models\PrintJob;
 use App\Models\Product;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -19,7 +20,7 @@ class OrderController extends Controller
      */
     public function index()
     {
-        $pesanan = Order::with(['items', 'printJobs'])
+        $pesanan = Order::with(['items', 'printJobs', 'user'])
             ->latest('id')
             ->take(200)
             ->get()
@@ -32,7 +33,30 @@ class OrderController extends Controller
     }
 
     /**
-     * Verifikasi pembayaran → terbitkan Order ID, kurangi stok, status jadi Diproses.
+     * Pesanan yang baru masuk / berubah sejak pengecekan terakhir (polling halaman Kelola Pesanan).
+     * GET /admin/pesanan/terbaru?sejak=<waktu ISO dari respons sebelumnya>
+     */
+    public function terbaru(Request $request)
+    {
+        $request->validate(['sejak' => ['required', 'date']]);
+
+        $sekarang = now();
+        $pesanan = Order::with(['items', 'printJobs', 'user'])
+            ->where('updated_at', '>=', Carbon::parse($request->input('sejak'))->subSecond())
+            ->latest('id')
+            ->take(50)
+            ->get()
+            ->map(fn (Order $o) => $this->toArray($o));
+
+        return response()->json([
+            'pesanan' => $pesanan,
+            'sejak'   => $sekarang->toIso8601String(),
+        ])->header('Cache-Control', 'no-store');
+    }
+
+    /**
+     * Verifikasi pembayaran → terbitkan Order ID, kurangi stok, tambah terjual, status jadi Diproses.
+     * Stok di database baru berkurang di sini (bukan saat checkout).
      */
     public function verifikasi(Request $request, Order $order)
     {
@@ -55,7 +79,7 @@ class OrderController extends Controller
                 }
             }
 
-            // Stok berkurang & jumlah terjual bertambah saat pembayaran diverifikasi
+            // Pembayaran diterima → stok berkurang & jumlah terjual bertambah
             foreach ($order->items as $item) {
                 if ($p = $daftarProduk[$item->product_id] ?? null) {
                     $p->decrement('stok', $item->qty);
@@ -77,7 +101,7 @@ class OrderController extends Controller
 
         return response()->json([
             'pesan'   => 'Pembayaran terverifikasi · Order ID ' . $hasil->kode . ' terbit',
-            'pesanan' => $this->toArray($hasil->fresh(['items', 'printJobs'])),
+            'pesanan' => $this->toArray($hasil->fresh(['items', 'printJobs', 'user'])),
         ]);
     }
 
@@ -92,13 +116,26 @@ class OrderController extends Controller
             'alasan' => ['required', 'string', 'max:255'],
         ], ['alasan.required' => 'Alasan penolakan wajib diisi.']);
 
-        $order->status = Order::DITOLAK;
-        $order->alasan_tolak = $data['alasan'];
-        $order->save();
+        $hasil = DB::transaction(function () use ($order, $data) {
+            $order = Order::whereKey($order->id)->lockForUpdate()->first();
+            if ($order->status !== Order::MENUNGGU) {
+                return null;
+            }
+
+            // Stok tidak disentuh: belum pernah dipotong karena pembayaran belum diverifikasi
+            $order->status = Order::DITOLAK;
+            $order->alasan_tolak = $data['alasan'];
+            $order->save();
+
+            return $order;
+        });
+
+        abort_unless($hasil, 422, 'Pesanan ini sudah diproses admin lain.');
+        $order = $hasil;
 
         return response()->json([
             'pesan'   => 'Bukti pembayaran ditolak',
-            'pesanan' => $this->toArray($order->load(['items', 'printJobs'])),
+            'pesanan' => $this->toArray($order->load(['items', 'printJobs', 'user'])),
         ]);
     }
 
@@ -124,7 +161,7 @@ class OrderController extends Controller
 
         return response()->json([
             'pesan'   => ($order->kode ?? '#' . $order->id) . ' → ' . $order->status_label,
-            'pesanan' => $this->toArray($order->load(['items', 'printJobs'])),
+            'pesanan' => $this->toArray($order->load(['items', 'printJobs', 'user'])),
         ]);
     }
 
@@ -150,6 +187,8 @@ class OrderController extends Controller
             'kode'   => $o->kode,
             'nama'   => $o->nama,
             'hp'     => $o->whatsapp,
+            'email'  => $o->user?->email,
+            'email_terverifikasi' => (bool) $o->user?->hasVerifiedEmail(),
             'sumber' => ucfirst($o->sumber),
             'total'  => $o->total,
             'status' => $o->status_label,

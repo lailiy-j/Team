@@ -140,6 +140,23 @@ class ProductController extends Controller
     }
 
     /**
+     * Stok terbaru untuk produk yang sedang tampil di layar (dipanggil berkala oleh browser).
+     * GET /stok?id[]=1&id[]=2 → {"1": 96, "2": 0}
+     */
+    public function stok(Request $request)
+    {
+        $ids = collect($request->input('id', []))
+            ->filter(fn ($id) => ctype_digit((string) $id))
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->take(100);
+
+        $stok = $ids->isEmpty() ? [] : Product::whereIn('id', $ids)->pluck('stok', 'id');
+
+        return response()->json($stok)->header('Cache-Control', 'no-store');
+    }
+
+    /**
      * Field yang dipakai komponen <x-product-card>.
      */
     private function toCard(Product $p): array

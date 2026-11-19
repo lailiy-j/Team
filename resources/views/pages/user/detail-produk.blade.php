@@ -57,11 +57,11 @@
             <h1 class="heading mt-1 text-3xl">{{ $produk['nama'] }}</h1>
             <p class="mt-2 text-xs text-gray-500">
                 Terjual {{ $produk['terjual'] }} ·
-                @if ($produk['stok'] > 0)
-                    <span class="font-semibold text-success">Stok tersedia ({{ $produk['stok'] }})</span>
-                @else
-                    <span class="font-semibold text-red-600">Stok habis</span>
-                @endif
+                {{-- Diperbarui live dari database (komponen x-stok-live) --}}
+                <span data-stok-id="{{ $produk['id'] }}" data-stok-format="detail"
+                      @class(['font-semibold', 'text-success' => $produk['stok'] > 0, 'text-red-600' => $produk['stok'] < 1])>
+                    {{ $produk['stok'] > 0 ? 'Stok tersedia (' . $produk['stok'] . ')' : 'Stok habis' }}
+                </span>
             </p>
 
             <p class="mt-5 font-heading text-3xl font-bold text-brand">
@@ -93,7 +93,7 @@
             <div class="mt-2 flex items-center gap-4">
                 <div class="flex items-center overflow-hidden rounded-lg border border-line">
                     <button type="button" onclick="ubahJumlah(-1)" class="h-9 w-9 bg-gray-50 hover:bg-gray-100">−</button>
-                    <input id="jumlah" type="number" value="1" min="1" max="{{ max(1, $produk['stok']) }}"
+                    <input id="jumlah" type="number" value="1" min="1" max="{{ max(1, $produk['stok']) }}" data-stok-max="{{ $produk['id'] }}"
                            class="h-9 w-12 border-x border-line text-center text-sm outline-none" oninput="hitungSubtotal()">
                     <button type="button" onclick="ubahJumlah(1)" class="h-9 w-9 bg-gray-50 hover:bg-gray-100">+</button>
                 </div>
@@ -107,8 +107,8 @@
                 <input type="hidden" name="product_id" value="{{ $produk['id'] }}">
                 <input type="hidden" name="qty" value="1">
                 <input type="hidden" name="warna" value="">
-                <button type="submit" name="aksi" value="keranjang" class="btn-outline text-sm" @disabled($produk['stok'] < 1)>+ Tambah ke Keranjang</button>
-                <button type="submit" name="aksi" value="beli" class="btn-primary text-sm" @disabled($produk['stok'] < 1)>Beli Sekarang</button>
+                <button type="submit" name="aksi" value="keranjang" class="btn-outline text-sm disabled:cursor-not-allowed disabled:opacity-40" data-stok-btn="{{ $produk['id'] }}" @disabled($produk['stok'] < 1)>+ Tambah ke Keranjang</button>
+                <button type="submit" name="aksi" value="beli" class="btn-primary text-sm disabled:cursor-not-allowed disabled:opacity-40" data-stok-btn="{{ $produk['id'] }}" @disabled($produk['stok'] < 1)>Beli Sekarang</button>
             </form>
 
             <div class="mt-4 flex gap-3 rounded-xl bg-cream-dark p-4 text-xs">
@@ -152,7 +152,19 @@
 
 <script>
     const HARGA = {{ $produk['harga'] }};
-    const STOK = {{ $produk['stok'] }};
+    let STOK = {{ $produk['stok'] }};
+
+    // Stok diperbarui live dari database; jumlah yang dipilih ikut dibatasi
+    document.addEventListener('stok-live', e => {
+        const baru = e.detail[{{ $produk['id'] }}];
+        if (baru === undefined) return;
+        STOK = baru;
+        const input = document.getElementById('jumlah');
+        if (parseInt(input.value) > Math.max(1, STOK)) {
+            input.value = Math.max(1, STOK);
+            hitungSubtotal();
+        }
+    });
 
     function rupiah(angka) {
         return 'Rp' + angka.toLocaleString('id-ID');

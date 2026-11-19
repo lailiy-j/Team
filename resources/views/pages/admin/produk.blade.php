@@ -270,6 +270,23 @@
         if (file) setFoto(URL.createObjectURL(file));
     });
 
+    // ---------- Stok live: tabel ikut berubah saat ada pembelian (tiap 15 detik) ----------
+    const URL_STOK = @json(route('stok'));
+    async function cekStok() {
+        if (document.hidden || !PRODUK.length) return;
+        try {
+            const res = await fetch(URL_STOK + '?' + PRODUK.map(p => 'id[]=' + p.id).join('&'), { headers: { 'Accept': 'application/json' } });
+            if (!res.ok) return;
+            const stok = await res.json();
+            let berubah = false;
+            PRODUK.forEach(p => {
+                if (stok[p.id] !== undefined && stok[p.id] !== p.stok) { p.stok = stok[p.id]; berubah = true; }
+            });
+            if (berubah) renderTabel(); // panel edit tidak disentuh supaya isian admin tidak hilang
+        } catch (e) { /* koneksi putus sementara */ }
+    }
+    setInterval(cekStok, 15000);
+
     // ---------- Saat halaman dibuka ----------
     @if ($errors->any())
         // Validasi gagal: buka lagi panel dengan isian sebelumnya

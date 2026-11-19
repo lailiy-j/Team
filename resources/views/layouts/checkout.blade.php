@@ -12,5 +12,6 @@
     </main>
 
     <x-flash />
+    <x-stok-live />
 </body>
 </html>

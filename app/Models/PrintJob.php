@@ -46,6 +46,7 @@ class PrintJob extends Model
         'halaman',
         'salinan',
         'catatan',
+        'sumber',
     ];
 
     /**

@@ -191,7 +191,7 @@ function productRow(products) {
 
 async function addToCart(product, button) {
     button.disabled = true;
-    const { ok, status, data } = await api(URLS.cart_add, { method: 'POST', body: { product_id: product.id, qty: 1 } });
+    const { ok, status, data } = await api(URLS.cart_add, { method: 'POST', body: { product_id: product.id, qty: 1, sumber: 'chatbot' } });
 
     if (ok) {
         button.textContent = '✓ Ditambahkan';
@@ -237,6 +237,13 @@ function field(label, control, hint = null) {
 function printForm(cfg) {
     const f = el('form', 'w-full max-w-md space-y-3 rounded-2xl border border-line bg-white p-4');
     f.noValidate = true;
+
+    // Penanda asal pesanan untuk statistik admin (web / chatbot)
+    const sumber = el('input');
+    sumber.type = 'hidden';
+    sumber.name = 'sumber';
+    sumber.value = 'chatbot';
+    f.append(sumber);
 
     // Berkas
     const file = el('input', 'block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-navy file:px-4 file:py-2 file:text-white');

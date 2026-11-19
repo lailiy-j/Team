@@ -33,5 +33,42 @@
 
     {{-- Notifikasi kecil. Panggil dari halaman mana pun: toast('Pesan') --}}
     <div id="toast" class="pointer-events-none fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full bg-navy px-5 py-2.5 text-sm font-medium text-white opacity-0 shadow-lg transition"></div>
+
+    {{--
+        Live admin: tiap 20 detik ambil badge terbaru (+ statistik kalau halaman memasang window.ADMIN_LIVE_DASHBOARD = true).
+        Halaman bisa mendengarkan event "admin-live" untuk memperbarui tampilannya sendiri.
+    --}}
+    <script>
+        (() => {
+            const URL_LIVE = @json(route('admin.live'));
+            let terakhir = null;
+
+            async function cekLive() {
+                if (document.hidden) return; // tab tidak dibuka → tunda
+                try {
+                    const res = await fetch(URL_LIVE + (window.ADMIN_LIVE_DASHBOARD ? '?dashboard=1' : ''), { headers: { 'Accept': 'application/json' } });
+                    if (!res.ok) return;
+                    const data = await res.json();
+
+                    for (const [kunci, nilai] of Object.entries(data.badge)) {
+                        document.querySelectorAll(`[data-badge="${kunci}"]`).forEach(el => {
+                            el.textContent = nilai;
+                            el.style.display = nilai > 0 ? '' : 'none';
+                        });
+                    }
+                    if (terakhir && data.badge.pesanan > terakhir.pesanan) {
+                        toast('Ada pesanan baru menunggu verifikasi');
+                    }
+                    terakhir = data.badge;
+
+                    document.dispatchEvent(new CustomEvent('admin-live', { detail: data }));
+                } catch (e) { /* koneksi putus sementara, coba lagi nanti */ }
+            }
+
+            cekLive();
+            setInterval(cekLive, 20000);
+            document.addEventListener('visibilitychange', () => { if (!document.hidden) cekLive(); });
+        })();
+    </script>
 </body>
 </html>

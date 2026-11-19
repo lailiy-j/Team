@@ -124,6 +124,10 @@
                     <p class="text-xs font-bold tracking-widest text-gray-500">ORDER ID</p>
                     <p class="font-heading text-3xl font-extrabold ${p.kode ? 'text-brand' : 'text-gray-300'}">${esc(p.kode ?? 'Belum terbit')}</p>
                     <p class="mt-1 text-sm text-gray-600">${esc(p.nama)} · ${esc(p.hp)} · via ${esc(p.sumber)}</p>
+                    ${p.email ? `<p class="mt-1 text-xs text-gray-500">${esc(p.email)}
+                        ${p.email_terverifikasi
+                            ? '<span class="ml-1 rounded-full bg-green-100 px-2 py-0.5 font-bold text-success">✓ Terverifikasi</span>'
+                            : '<span class="ml-1 rounded-full bg-amber-100 px-2 py-0.5 font-bold text-warning">⚠ Belum diverifikasi</span>'}</p>` : ''}
                     ${p.catatan ? `<p class="mt-1 text-sm text-gray-600">Catatan: “${esc(p.catatan)}”</p>` : ''}
                 </div>
                 ${badge(p.status)}
@@ -230,6 +234,35 @@
         kataCari = e.target.value.trim().toLowerCase();
         renderDaftar();
     });
+
+    // ---------- Live: ambil pesanan baru / yang berubah tiap 20 detik ----------
+    const URL_TERBARU = @json(route('admin.pesanan.terbaru'));
+    let sejak = @json(now()->toIso8601String());
+
+    async function ambilTerbaru() {
+        if (document.hidden || sibuk) return;
+        try {
+            const res = await fetch(URL_TERBARU + '?sejak=' + encodeURIComponent(sejak), { headers: { 'Accept': 'application/json' } });
+            if (!res.ok) return;
+            const data = await res.json();
+            sejak = data.sejak;
+            if (!data.pesanan.length) return;
+
+            let baru = 0;
+            // Data dari server urut terbaru dulu; dibalik supaya yang paling baru berakhir paling atas
+            [...data.pesanan].reverse().forEach(p => {
+                const lama = PESANAN.find(x => x.id === p.id);
+                if (lama) Object.assign(lama, p);
+                else { PESANAN.unshift(p); baru++; }
+            });
+            if (idAktif === null) idAktif = PESANAN[0].id;
+
+            renderSemua();
+            if (baru) toast(baru + ' pesanan baru masuk');
+        } catch (e) { /* koneksi putus sementara */ }
+    }
+    setInterval(ambilTerbaru, 20000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) ambilTerbaru(); });
 
     renderSemua();
 </script>

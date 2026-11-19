@@ -30,6 +30,11 @@
             </span>
             <p class="heading mt-3 text-lg">{{ $user['nama'] }}</p>
             <p class="mt-1 text-xs text-gray-500">{{ $user['email'] }}</p>
+            @if ($user['terverifikasi'])
+                <span class="mt-1 inline-block rounded-full bg-green-100 px-2.5 py-0.5 text-[11px] font-bold text-success">✓ Email terverifikasi</span>
+            @else
+                <span class="mt-1 inline-block rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-warning">⚠ Belum diverifikasi</span>
+            @endif
             <p class="text-xs text-gray-500">{{ $user['hp'] }}</p>
             <a href="#pengaturan" class="mt-4 inline-block rounded-lg border border-line px-4 py-2 text-sm font-semibold text-navy hover:bg-cream">Edit Profil</a>
         </div>

@@ -95,7 +95,7 @@
             <div class="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
                 @foreach ($produk as $p)
                     <x-product-card :nama="$p['nama']" :kategori="$p['kategori']" :harga="$p['harga']"
-                                    :info="'Stok ' . $p['stok'] . ' · Terjual ' . $p['terjual']"
+                                    :stok="$p['stok']" :info="'Terjual ' . $p['terjual']"
                                     :gambar="$p['gambar']" :bestSeller="$p['best']" :slug="$p['slug']" :id="$p['id']" />
                 @endforeach
             </div>

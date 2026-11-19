@@ -19,6 +19,7 @@ class CartController extends Controller
 
         $items = $user->cartItems()->with('product')->oldest()->get()->map(fn (CartItem $c) => [
             'id'     => $c->id,
+            'product_id' => $c->product_id,
             'nama'   => $c->product->nama,
             'varian' => $c->warna ? 'Warna ' . $c->warna : 'Per ' . $c->product->satuan,
             'harga'  => $c->product->harga,
@@ -51,6 +52,7 @@ class CartController extends Controller
             'product_id' => ['required', 'exists:products,id'],
             'qty'        => ['nullable', 'integer', 'min:1', 'max:999'],
             'warna'      => ['nullable', 'string', 'max:50'],
+            'sumber'     => ['nullable', 'in:web,chatbot'],
         ]);
 
         $product = Product::findOrFail($data['product_id']);
@@ -78,6 +80,10 @@ class CartController extends Controller
         }
 
         $item->qty = $qtyBaru;
+        // Sekali pernah ditambahkan lewat chatbot, item dihitung dari chatbot
+        if (($data['sumber'] ?? 'web') === 'chatbot' || ! $item->exists) {
+            $item->sumber = $data['sumber'] ?? 'web';
+        }
         $item->save();
 
         $pesan = $product->nama . ' ditambahkan ke keranjang';

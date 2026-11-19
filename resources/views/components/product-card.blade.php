@@ -13,6 +13,7 @@
     'bestSeller' => false,
     'slug' => 'pulpen-gel',
     'id' => null,
+    'stok' => null, // diisi → tampil "Stok N" yang diperbarui live (komponen x-stok-live)
 ])
 
 <div {{ $attributes->merge(['class' => 'group flex flex-col overflow-hidden rounded-xl border border-line bg-white transition hover:shadow-md']) }}>
@@ -36,8 +37,13 @@
             <p class="text-[11px] text-gray-500">{{ $kategori }}</p>
         @endif
         <a href="{{ route('produk.detail', $slug) }}" class="text-sm font-semibold text-gray-900 group-hover:text-brand">{{ $nama }}</a>
-        @if ($info)
-            <p class="mt-0.5 text-[11px] text-gray-400">{{ $info }}</p>
+        @if ($stok !== null || $info)
+            <p class="mt-0.5 text-[11px] text-gray-400">
+                @if ($stok !== null)
+                    <span data-stok-id="{{ $id }}" data-stok-format="kartu" @class(['font-semibold text-brand' => $stok < 1])>{{ $stok > 0 ? 'Stok ' . $stok : 'Stok habis' }}</span>{{ $info ? ' · ' : '' }}
+                @endif
+                {{ $info }}
+            </p>
         @endif
 
         <div class="mt-auto flex items-center justify-between pt-3">
@@ -46,8 +52,8 @@
             <form method="POST" action="{{ route('keranjang.store') }}">
                 @csrf
                 <input type="hidden" name="product_id" value="{{ $id }}">
-                <button type="submit" aria-label="Tambah ke keranjang"
-                        class="grid h-8 w-8 place-items-center rounded-md bg-brand text-lg text-white hover:bg-brand-dark">+</button>
+                <button type="submit" aria-label="Tambah ke keranjang" data-stok-btn="{{ $id }}" @disabled($stok !== null && $stok < 1)
+                        class="grid h-8 w-8 place-items-center rounded-md bg-brand text-lg text-white hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-40">+</button>
             </form>
         </div>
     </div>

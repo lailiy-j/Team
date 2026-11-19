@@ -17,6 +17,7 @@ class CartItem extends Model
         'product_id',
         'qty',
         'warna',
+        'sumber',
     ];
 
     /**

@@ -232,9 +232,11 @@ class TransaksiTest extends TestCase
         $this->assertSame(1, $order->printJobs()->count());
         Storage::disk('local')->assertExists($order->bukti_path);
 
-        // Keranjang kosong, stok belum berkurang (baru berkurang saat diverifikasi)
+        // Keranjang kosong; stok belum berkurang (baru berkurang saat admin memverifikasi)
         $this->assertSame(0, $this->user->jumlahKeranjang());
         $this->assertSame(96, $pulpen->fresh()->stok);
+        $this->assertSame(280, $pulpen->fresh()->terjual);
+        $this->assertSame('web', $order->sumber);
     }
 
     public function test_checkout_belum_verifikasi_email_ditolak(): void
@@ -339,6 +341,47 @@ class TransaksiTest extends TestCase
 
         $this->assertSame(Order::MENUNGGU, $order->fresh()->status);
         $this->assertNull($order->fresh()->kode);
+        $this->assertSame(1, $this->produk('pulpen-gel-05-mm')->stok, 'Stok tidak boleh minus');
+    }
+
+    public function test_stok_live_ikut_turun_setelah_verifikasi(): void
+    {
+        $hvs = $this->produk('kertas-hvs-a4-70gsm-1-rim'); // stok 8
+        $this->actingAs($this->user)->post('/keranjang', ['product_id' => $hvs->id, 'qty' => 6]);
+        $this->actingAs($this->user)->post('/checkout', $this->dataCheckout());
+        $order = Order::firstOrFail();
+
+        // Belum diverifikasi → stok di web & database masih 8
+        $this->getJson('/stok?id[]=' . $hvs->id)->assertExactJson([(string) $hvs->id => 8]);
+
+        $this->actingAs($this->admin())->postJson("/admin/pesanan/{$order->id}/verifikasi")->assertOk();
+
+        // Sudah diverifikasi → stok di database & tampilan live jadi 2
+        $this->getJson('/stok?id[]=' . $hvs->id)->assertExactJson([(string) $hvs->id => 2]);
+    }
+
+    public function test_tolak_tidak_mengubah_stok(): void
+    {
+        $order = $this->buatPesanan(2);
+        $pulpen = $this->produk('pulpen-gel-05-mm');
+
+        $this->actingAs($this->admin())->postJson("/admin/pesanan/{$order->id}/tolak", ['alasan' => 'Bukti palsu'])->assertOk();
+
+        $this->assertSame(96, $pulpen->fresh()->stok);
+        $this->assertSame(280, $pulpen->fresh()->terjual);
+        $this->actingAs($this->admin())->postJson("/admin/pesanan/{$order->id}/tolak", ['alasan' => 'lagi'])->assertStatus(422);
+    }
+
+    public function test_endpoint_stok_live(): void
+    {
+        $p = $this->produk('pensil-2b-kayu');
+        $spidol = $this->produk('spidol-whiteboard-hitam');
+
+        $this->getJson("/stok?id[]={$p->id}&id[]={$spidol->id}&id[]=abc")
+            ->assertOk()
+            ->assertExactJson([(string) $p->id => 200, (string) $spidol->id => 0]);
+
+        $this->getJson('/stok')->assertOk()->assertExactJson([]);
     }
 
     public function test_tolak_wajib_alasan(): void

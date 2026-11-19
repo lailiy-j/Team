@@ -82,6 +82,19 @@ class Order extends Model
         $query->whereIn('status', [self::MENUNGGU, self::DIPROSES, self::SIAP]);
     }
 
+    /**
+     * Angka badge sidebar admin: pesanan menunggu verifikasi & file cetak yang belum siap.
+     *
+     * @return array{pesanan: int, cetak: int}
+     */
+    public static function badgeAdmin(): array
+    {
+        return [
+            'pesanan' => static::where('status', self::MENUNGGU)->count(),
+            'cetak'   => PrintJob::diAntrian()->whereIn('status_cetak', [PrintJob::BARU, PrintJob::DICETAK])->count(),
+        ];
+    }
+
     public function getStatusLabelAttribute(): string
     {
         return self::LABEL[$this->status] ?? $this->status;

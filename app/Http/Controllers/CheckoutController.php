@@ -86,12 +86,15 @@ class CheckoutController extends Controller
                     }
                 }
 
+                // Pesanan dihitung dari chatbot kalau ada item yang dimasukkan lewat chatbot
+                $dariChatbot = $produk->contains('sumber', 'chatbot') || $cetak->contains('sumber', 'chatbot');
+
                 $order = new Order([
                     'user_id'    => $user->id,
                     'nama'       => $data['nama'],
                     'whatsapp'   => $data['whatsapp'],
                     'catatan'    => $data['catatan'] ?? null,
-                    'sumber'     => 'web',
+                    'sumber'     => $dariChatbot ? 'chatbot' : 'web',
                     'bukti_path' => $buktiPath,
                 ]);
                 $order->status = Order::MENUNGGU;
@@ -113,6 +116,7 @@ class CheckoutController extends Controller
                         'qty'        => $item->qty,
                         'subtotal'   => $subtotal,
                     ]);
+                    // Stok belum dipotong di sini: baru berkurang saat admin memverifikasi pembayaran
                 }
 
                 foreach ($cetak as $job) {

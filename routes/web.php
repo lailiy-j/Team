@@ -9,6 +9,7 @@ use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\PrintQueueController as AdminPrintQueueController;
+use App\Http\Controllers\Admin\PrintRateController as AdminPrintRateController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\ChatbotController;
 use App\Http\Controllers\CheckoutController;
@@ -27,6 +28,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [ProductController::class, 'beranda'])->name('beranda');
 Route::get('/katalog', [ProductController::class, 'index'])->name('katalog');
 Route::get('/katalog/{slug}', [ProductController::class, 'show'])->name('produk.detail');
+Route::get('/stok', [ProductController::class, 'stok'])->middleware('throttle:120,1')->name('stok'); // stok live
 Route::get('/layanan-cetak', [PrintController::class, 'create'])->name('cetak');
 Route::view('/tanya-ai', 'pages.user.chatbot')->name('chatbot');
 
@@ -115,7 +117,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::middleware(['auth', 'admin'])->group(function () {
         Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
         Route::get('/cek-order/{kode}', [AdminDashboardController::class, 'cekOrder'])->name('cek-order');
+        Route::get('/live', [AdminDashboardController::class, 'live'])->name('live');
         Route::get('/pesanan', [AdminOrderController::class, 'index'])->name('pesanan');
+        Route::get('/pesanan/terbaru', [AdminOrderController::class, 'terbaru'])->name('pesanan.terbaru');
         Route::post('/pesanan/{order}/verifikasi', [AdminOrderController::class, 'verifikasi'])->name('pesanan.verifikasi');
         Route::post('/pesanan/{order}/tolak', [AdminOrderController::class, 'tolak'])->name('pesanan.tolak');
         Route::patch('/pesanan/{order}/status', [AdminOrderController::class, 'ubahStatus'])->name('pesanan.status');
@@ -126,6 +130,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/produk', [AdminProductController::class, 'index'])->name('produk');
         Route::post('/produk', [AdminProductController::class, 'store'])->name('produk.store');
         Route::put('/produk/{product}', [AdminProductController::class, 'update'])->name('produk.update');
+        Route::get('/tarif-cetak', [AdminPrintRateController::class, 'edit'])->name('tarif');
+        Route::put('/tarif-cetak', [AdminPrintRateController::class, 'update'])->name('tarif.update');
         Route::patch('/produk/{product}/best', [AdminProductController::class, 'toggleBest'])->name('produk.best');
     });
 });

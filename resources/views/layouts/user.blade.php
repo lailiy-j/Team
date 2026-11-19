@@ -16,6 +16,8 @@
         <x-footer />
     @endif
 
+    <x-stok-live />
+
     {{-- Halaman akun punya toast sendiri --}}
     @unless (request()->routeIs('akun'))
         <x-flash />

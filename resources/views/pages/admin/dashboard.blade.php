@@ -30,8 +30,8 @@
         @foreach ($statistik as $s)
             <div class="card p-5">
                 <p class="text-sm font-medium text-gray-600">{{ $s['label'] }}</p>
-                <p class="mt-1 font-heading text-3xl font-bold {{ $s['warna'] }}">{{ $s['nilai'] }}</p>
-                <p class="mt-2 text-xs text-gray-500">{{ $s['ket'] }}</p>
+                <p id="stat-{{ $loop->index }}-nilai" class="mt-1 font-heading text-3xl font-bold {{ $s['warna'] }}">{{ $s['nilai'] }}</p>
+                <p id="stat-{{ $loop->index }}-ket" class="mt-2 text-xs text-gray-500">{{ $s['ket'] }}</p>
             </div>
         @endforeach
     </div>
@@ -101,7 +101,7 @@
                         <th class="px-2 py-3">WAKTU</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody id="pesanan-masuk">
                     @if (! count($pesananMasuk))
                         <tr><td colspan="6" class="py-8 text-center text-gray-400">Belum ada pesanan masuk.</td></tr>
                     @endif
@@ -179,5 +179,34 @@
     }
 
     document.getElementById('form-cek').addEventListener('submit', e => { e.preventDefault(); cekOrder(); });
+
+    // ---------- Live: statistik & pesanan masuk diperbarui tiap 20 detik (polling di layout admin) ----------
+    window.ADMIN_LIVE_DASHBOARD = true;
+    const URL_PESANAN = @json(route('admin.pesanan'));
+    const warnaBadge = {
+        'Diproses': 'bg-sky-100 text-navy', 'Siap Diambil': 'bg-green-100 text-success',
+        'Menunggu Verifikasi': 'bg-amber-100 text-warning', 'Selesai': 'bg-gray-100 text-gray-700', 'Ditolak': 'bg-red-100 text-brand',
+    };
+
+    document.addEventListener('admin-live', e => {
+        const { statistik, pesanan_masuk: masuk } = e.detail;
+        if (!statistik) return;
+
+        statistik.forEach((s, i) => {
+            document.getElementById(`stat-${i}-nilai`).textContent = s.nilai;
+            document.getElementById(`stat-${i}-ket`).textContent = s.ket;
+        });
+
+        document.getElementById('pesanan-masuk').innerHTML = masuk.length ? masuk.map(p => `
+            <tr class="cursor-pointer border-b border-line last:border-0 hover:bg-cream" onclick="location.href='${URL_PESANAN}'">
+                <td class="px-2 py-3.5 font-bold text-navy">${esc(p.id)}</td>
+                <td class="px-2 py-3.5">${esc(p.pelanggan)}</td>
+                <td class="px-2 py-3.5">${esc(p.sumber)}</td>
+                <td class="px-2 py-3.5 font-semibold">${rupiah(p.total)}</td>
+                <td class="px-2 py-3.5"><span class="inline-block rounded-full px-3 py-1 text-xs font-bold ${warnaBadge[p.status] ?? ''}">${esc(p.status)}</span></td>
+                <td class="px-2 py-3.5 text-gray-500">${esc(p.waktu)}</td>
+            </tr>`).join('')
+            : '<tr><td colspan="6" class="py-8 text-center text-gray-400">Belum ada pesanan masuk.</td></tr>';
+    });
 </script>
 @endsection

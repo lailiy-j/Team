@@ -25,7 +25,7 @@
         @if ($items->isNotEmpty())
         <div class="card divide-y divide-line px-4" id="daftar-item">
             @foreach ($items as $item)
-                <div class="item flex flex-wrap items-center gap-4 py-4" data-id="{{ $item['id'] }}" data-harga="{{ $item['harga'] }}" data-stok="{{ $item['stok'] }}">
+                <div class="item flex flex-wrap items-center gap-4 py-4" data-id="{{ $item['id'] }}" data-harga="{{ $item['harga'] }}" data-stok="{{ $item['stok'] }}" data-produk="{{ $item['product_id'] }}">
                     <div class="h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-cream-dark">
                         @if (! empty($item['gambar']))
                             <img src="{{ asset($item['gambar']) }}" alt="" class="h-full w-full object-cover">
@@ -34,7 +34,10 @@
 
                     <div class="min-w-40 flex-1">
                         <p class="font-semibold text-gray-900">{{ $item['nama'] }}</p>
-                        <p class="text-xs text-gray-500">{{ $item['varian'] }}</p>
+                        <p class="text-xs text-gray-500">{{ $item['varian'] }} · <span data-stok-id="{{ $item['product_id'] }}" data-stok-format="kartu">{{ $item['stok'] > 0 ? 'Stok ' . $item['stok'] : 'Stok habis' }}</span></p>
+                        <p class="peringatan-stok text-xs font-semibold text-brand" @style(['display: none' => $item['qty'] <= $item['stok']])>
+                            Stok tidak cukup untuk jumlah ini — kurangi jumlah sebelum checkout.
+                        </p>
                         <p class="text-sm font-bold text-brand">Rp{{ number_format($item['harga'], 0, ',', '.') }}</p>
                     </div>
 
@@ -150,6 +153,7 @@
         const input = row.querySelector('.qty');
         const stok = parseInt(row.dataset.stok);
         input.value = Math.min(stok, Math.max(1, parseInt(input.value) || 1));
+        row.querySelector('.peringatan-stok').style.display = parseInt(input.value) > stok ? '' : 'none';
         hitung();
 
         clearTimeout(row._timer);
@@ -163,6 +167,18 @@
             hitung();
         }, 400);
     }
+
+    // Stok live dari database: batas jumlah & peringatan ikut diperbarui
+    document.addEventListener('stok-live', e => {
+        document.querySelectorAll('.item').forEach(row => {
+            const stok = e.detail[row.dataset.produk];
+            if (stok === undefined) return;
+            row.dataset.stok = stok;
+            const input = row.querySelector('.qty');
+            input.max = Math.max(1, stok);
+            row.querySelector('.peringatan-stok').style.display = parseInt(input.value) > stok ? '' : 'none';
+        });
+    });
 
     document.querySelectorAll('.item').forEach(row => {
         const input = row.querySelector('.qty');

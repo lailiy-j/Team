@@ -1,19 +1,18 @@
 @php
-    // Badge: pesanan yang menunggu verifikasi & file cetak yang belum siap
-    $badgePesanan = \App\Models\Order::where('status', \App\Models\Order::MENUNGGU)->count();
-    $badgeCetak = \App\Models\PrintJob::diAntrian()
-        ->whereIn('status_cetak', [\App\Models\PrintJob::BARU, \App\Models\PrintJob::DICETAK])
-        ->count();
+    // Badge: pesanan yang menunggu verifikasi & file cetak yang belum siap (diperbarui live oleh layout admin)
+    $badge = \App\Models\Order::badgeAdmin();
 
     $menus = [
         ['label' => 'Dashboard',      'route' => 'admin.dashboard', 'badge' => null,
          'icon' => '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>'],
-        ['label' => 'Pesanan',        'route' => 'admin.pesanan',   'badge' => $badgePesanan ?: null,
+        ['label' => 'Pesanan',        'route' => 'admin.pesanan',   'badge' => 'pesanan',
          'icon' => '<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6"/>'],
-        ['label' => 'Pesanan Cetak',  'route' => 'admin.cetak',     'badge' => $badgeCetak ?: null,
+        ['label' => 'Pesanan Cetak',  'route' => 'admin.cetak',     'badge' => 'cetak',
          'icon' => '<path d="M6 9V2h12v7"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v8H6z"/>'],
         ['label' => 'Katalog Produk', 'route' => 'admin.produk',    'badge' => null,
          'icon' => '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>'],
+        ['label' => 'Tarif Cetak',    'route' => 'admin.tarif',     'badge' => null,
+         'icon' => '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>'],
     ];
 @endphp
 
@@ -36,7 +35,8 @@
                 <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">{!! $menu['icon'] !!}</svg>
                 <span class="flex-1">{{ $menu['label'] }}</span>
                 @if ($menu['badge'])
-                    <span class="grid h-5 min-w-5 place-items-center rounded-full bg-white px-1.5 text-xs font-bold text-brand">{{ $menu['badge'] }}</span>
+                    <span data-badge="{{ $menu['badge'] }}" @style(['display: none' => ! $badge[$menu['badge']]])
+                          class="grid h-5 min-w-5 place-items-center rounded-full bg-white px-1.5 text-xs font-bold text-brand">{{ $badge[$menu['badge']] }}</span>
                 @endif
             </a>
         @endforeach

@@ -3,15 +3,116 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Order;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 class DashboardController extends Controller
 {
     /**
-     * Show admin dashboard.
+     * Show admin dashboard: statistik hari ini, grafik 7 hari, pesanan terbaru.
      */
-    public function index()
+    public function index(Request $request)
     {
-        // TODO: kirim $statistik, $grafik, dll. dari database (sekarang masih dummy di view)
-        return view('pages.admin.dashboard');
+        $hariIni = Order::whereDate('created_at', today())->get(['id', 'sumber']);
+
+        $lunasHariIni = Order::whereDate('verified_at', today())
+            ->whereIn('status', Order::STATUS_ADMIN)
+            ->get(['total']);
+
+        $statistik = [
+            [
+                'label' => 'Pesanan hari ini',
+                'nilai' => (string) $hariIni->count(),
+                'ket'   => $hariIni->where('sumber', 'web')->count() . ' web · ' . $hariIni->where('sumber', 'chatbot')->count() . ' chatbot',
+                'warna' => 'text-navy',
+            ],
+            [
+                'label' => 'Menunggu verifikasi',
+                'nilai' => (string) Order::where('status', Order::MENUNGGU)->count(),
+                'ket'   => 'Bukti QRIS perlu dicek',
+                'warna' => 'text-brand',
+            ],
+            [
+                'label' => 'Siap diambil',
+                'nilai' => (string) Order::where('status', Order::SIAP)->count(),
+                'ket'   => 'Menunggu pelanggan datang',
+                'warna' => 'text-success',
+            ],
+            [
+                'label' => 'Pendapatan hari ini',
+                'nilai' => $this->rupiahSingkat($lunasHariIni->sum('total')),
+                'ket'   => 'Dari ' . $lunasHariIni->count() . ' pesanan lunas',
+                'warna' => 'text-navy',
+            ],
+        ];
+
+        // Grafik: pesanan masuk per hari (7 hari terakhir, termasuk hari ini)
+        $mulai = today()->subDays(6);
+        $pesanan7Hari = Order::where('created_at', '>=', $mulai)->get(['created_at', 'sumber']);
+
+        $grafik = collect(range(0, 6))->map(function (int $i) use ($mulai, $pesanan7Hari) {
+            $hari = $mulai->copy()->addDays($i);
+            $diHari = $pesanan7Hari->filter(fn (Order $o) => $o->created_at->isSameDay($hari));
+
+            return [
+                'hari'    => $hari->locale('id')->isoFormat('ddd'),
+                'web'     => $diHari->where('sumber', 'web')->count(),
+                'chatbot' => $diHari->where('sumber', 'chatbot')->count(),
+            ];
+        })->all();
+
+        $pesananMasuk = Order::with('printJobs')->latest('id')->take(5)->get()->map(fn (Order $o) => [
+            'id'        => $o->kode ?? 'Pesanan #' . $o->id,
+            'pelanggan' => $o->nama,
+            'sumber'    => ucfirst($o->sumber) . ($o->printJobs->isNotEmpty() ? ' + Cetak' : ''),
+            'total'     => $o->total,
+            'status'    => $o->status_label,
+            'waktu'     => $o->created_at->isToday() ? $o->created_at->format('H:i')
+                : ($o->created_at->isYesterday() ? 'Kemarin' : $o->created_at->locale('id')->isoFormat('D MMM')),
+        ])->all();
+
+        $admin = $request->user();
+
+        return view('pages.admin.dashboard', [
+            'statistik'    => $statistik,
+            'grafik'       => $grafik,
+            'pesananMasuk' => $pesananMasuk,
+            'tanggal'      => now()->locale('id')->isoFormat('dddd, D MMM Y'),
+            'admin'        => ['nama' => $admin->name, 'inisial' => $admin->inisial],
+        ]);
+    }
+
+    /**
+     * Cek Order ID saat pelanggan datang mengambil pesanan (dipanggil via fetch).
+     */
+    public function cekOrder(string $kode)
+    {
+        $order = Order::with(['items', 'printJobs'])
+            ->where('kode', Str::upper(trim($kode)))
+            ->first();
+
+        if (! $order) {
+            return response()->json(['ditemukan' => false], 404);
+        }
+
+        return response()->json([
+            'ditemukan' => true,
+            'id'        => $order->id,
+            'kode'      => $order->kode,
+            'status'    => $order->status_label,
+            'siap'      => $order->status === Order::SIAP,
+            'info'      => $order->nama . ' · ' . $order->ringkasan . ' · Lunas Rp' . number_format($order->total, 0, ',', '.'),
+        ]);
+    }
+
+    /**
+     * Rp1.240.000 → "Rp1,24 jt"; di bawah sejuta ditulis lengkap.
+     */
+    private function rupiahSingkat(int $angka): string
+    {
+        return $angka >= 1_000_000
+            ? 'Rp' . rtrim(rtrim(number_format($angka / 1_000_000, 2, ',', '.'), '0'), ',') . ' jt'
+            : 'Rp' . number_format($angka, 0, ',', '.');
     }
 }

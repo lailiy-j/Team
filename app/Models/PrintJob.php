@@ -15,6 +15,19 @@ class PrintJob extends Model
 
     public const UKURAN = ['A4', 'F4 / Folio', 'A3'];
 
+    // Antrian cetak admin (kanban): baru → dicetak → siap → selesai (diambil pelanggan)
+    public const BARU = 'baru';
+    public const DICETAK = 'dicetak';
+    public const SIAP = 'siap';
+    public const SELESAI = 'selesai';
+
+    /** Langkah berikutnya yang boleh dari setiap kolom */
+    public const LANJUT = [
+        self::BARU    => self::DICETAK,
+        self::DICETAK => self::SIAP,
+        self::SIAP    => self::SELESAI,
+    ];
+
     /** Format teks halaman, mis. "1-5, 8, 11-13" */
     public const POLA_HALAMAN = '/^\s*\d+\s*(-\s*\d+\s*)?(,\s*\d+\s*(-\s*\d+\s*)?)*$/';
 
@@ -66,6 +79,15 @@ class PrintJob extends Model
     public function scopeDiKeranjang(Builder $query): void
     {
         $query->whereNull('order_id');
+    }
+
+    /**
+     * Antrian cetak admin: hanya dari pesanan yang pembayarannya sudah diverifikasi.
+     */
+    public function scopeDiAntrian(Builder $query): void
+    {
+        $query->whereIn('status_cetak', [self::BARU, self::DICETAK, self::SIAP])
+            ->whereHas('order', fn (Builder $o) => $o->whereIn('status', [Order::DIPROSES, Order::SIAP]));
     }
 
     /**

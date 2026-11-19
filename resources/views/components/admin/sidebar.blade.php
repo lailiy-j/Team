@@ -1,10 +1,16 @@
 @php
+    // Badge: pesanan yang menunggu verifikasi & file cetak yang belum siap
+    $badgePesanan = \App\Models\Order::where('status', \App\Models\Order::MENUNGGU)->count();
+    $badgeCetak = \App\Models\PrintJob::diAntrian()
+        ->whereIn('status_cetak', [\App\Models\PrintJob::BARU, \App\Models\PrintJob::DICETAK])
+        ->count();
+
     $menus = [
         ['label' => 'Dashboard',      'route' => 'admin.dashboard', 'badge' => null,
          'icon' => '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>'],
-        ['label' => 'Pesanan',        'route' => 'admin.pesanan',   'badge' => 4,
+        ['label' => 'Pesanan',        'route' => 'admin.pesanan',   'badge' => $badgePesanan ?: null,
          'icon' => '<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6"/>'],
-        ['label' => 'Pesanan Cetak',  'route' => 'admin.cetak',     'badge' => 3,
+        ['label' => 'Pesanan Cetak',  'route' => 'admin.cetak',     'badge' => $badgeCetak ?: null,
          'icon' => '<path d="M6 9V2h12v7"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v8H6z"/>'],
         ['label' => 'Katalog Produk', 'route' => 'admin.produk',    'badge' => null,
          'icon' => '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>'],

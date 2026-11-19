@@ -7,8 +7,8 @@
 @php
     $langkah = [
         ['judul' => 'Pilih atau tanya AI',    'isi' => 'Cari di Katalog atau minta rekomendasi murah, premium, dan best seller dari chatbot.'],
-        ['judul' => 'Checkout & bayar QRIS',  'isi' => 'Periksa keranjang dan form cetak, lalu bayar melalui QRIS / Midtrans.'],
-        ['judul' => 'Terima Order ID',        'isi' => 'Setelah pembayaran terverifikasi, nota digital dengan Order ID terbit otomatis.'],
+        ['judul' => 'Checkout & bayar QRIS',  'isi' => 'Periksa keranjang dan form cetak, bayar ke QRIS toko, lalu unggah bukti pembayaran.'],
+        ['judul' => 'Terima Order ID',        'isi' => 'Setelah admin memverifikasi bukti pembayaran, nota digital dengan Order ID terbit.'],
         ['judul' => 'Ambil di toko',          'isi' => 'Tunggu status "Siap Diambil", lalu tunjukkan Order ID kepada kasir.'],
     ];
 

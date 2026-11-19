@@ -76,6 +76,23 @@ class CustomerAuthTest extends TestCase
         $this->actingAs($user)->get('/email/verifikasi')->assertRedirect(route('akun'))->assertSessionHas('error');
     }
 
+    public function test_belum_verifikasi_dengan_isi_keranjang_dijelaskan_di_keranjang(): void
+    {
+        $this->seed([\Database\Seeders\CategorySeeder::class, \Database\Seeders\ProductSeeder::class]);
+        $user = $this->pelanggan(['email_verified_at' => null]);
+        $this->actingAs($user)->post('/keranjang', ['product_id' => \App\Models\Product::where('slug', 'pensil-2b-kayu')->value('id')]);
+
+        $this->actingAs($user)->get('/email/verifikasi')->assertRedirect(route('keranjang'));
+        $this->actingAs($user)->get('/keranjang')
+            ->assertSee('Verifikasi email dulu untuk checkout')
+            ->assertSee('Kirim ulang link verifikasi')
+            ->assertDontSee('href="' . route('checkout') . '"', false);
+
+        // Sudah verifikasi → tombol Checkout aktif
+        $user->markEmailAsVerified();
+        $this->actingAs($user->fresh())->get('/keranjang')->assertSee('href="' . route('checkout') . '"', false);
+    }
+
     public function test_link_verifikasi_memverifikasi_email(): void
     {
         $user = $this->pelanggan(['email_verified_at' => null]);

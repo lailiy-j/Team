@@ -34,7 +34,12 @@ class CartController extends Controller
             'harga'  => $p->harga,
         ]);
 
-        return view('pages.user.keranjang', compact('items', 'cetak'));
+        return view('pages.user.keranjang', [
+            'items'         => $items,
+            'cetak'         => $cetak,
+            'terverifikasi' => $user->hasVerifiedEmail(),
+            'email'         => $user->email_samaran,
+        ]);
     }
 
     /**
@@ -148,7 +153,7 @@ class CartController extends Controller
     private function gagal(Request $request, string $pesan)
     {
         return $request->wantsJson()
-            ? response()->json(['pesan' => $pesan], 422)
+            ? response()->json(['pesan' => $pesan, 'message' => $pesan], 422)
             : back()->with('error', $pesan);
     }
 }

@@ -92,7 +92,20 @@
             <span id="ringkas-total" class="font-heading text-2xl font-bold text-brand"></span>
         </div>
         @if ($items->isNotEmpty() || $cetak->isNotEmpty())
-            <a href="{{ route('checkout') }}" class="btn-primary mt-4 w-full">Checkout</a>
+            @if ($terverifikasi)
+                <a href="{{ route('checkout') }}" class="btn-primary mt-4 w-full">Checkout</a>
+            @else
+                {{-- Belum verifikasi email: jelaskan langsung di sini, bukan dialihkan diam-diam --}}
+                <div class="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">
+                    <p class="font-semibold text-amber-800">Verifikasi email dulu untuk checkout</p>
+                    <p class="mt-1 text-amber-700">Kami sudah mengirim link verifikasi ke <b>{{ $email }}</b>. Klik link di email itu, lalu kembali ke sini.</p>
+                    <form method="POST" action="{{ route('verification.send') }}" class="mt-3">
+                        @csrf
+                        <button type="submit" class="w-full rounded-lg border border-amber-300 bg-white py-2.5 font-semibold text-amber-800 hover:bg-amber-100">Kirim ulang link verifikasi</button>
+                    </form>
+                </div>
+                <button type="button" disabled class="btn-primary mt-3 w-full cursor-not-allowed opacity-50">Checkout</button>
+            @endif
         @endif
         <p class="mt-3 text-xs text-gray-500">Pesanan diambil langsung di toko. Order ID terbit setelah pembayaran QRIS terverifikasi.</p>
     </aside>

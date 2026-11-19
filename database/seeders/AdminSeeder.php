@@ -17,6 +17,15 @@ class AdminSeeder extends Seeder
         $email    = env('ADMIN_EMAIL') ?: 'admin@abadimakmur.id';
         $password = env('ADMIN_PASSWORD') ?: 'Admin@2024!';
 
+        // Password default tertulis di GitHub → hanya boleh untuk database lokal (SQLite),
+        // jangan sampai akun default tercipta lagi di database bersama (Supabase).
+        if (! env('ADMIN_PASSWORD') && DB::connection()->getDriverName() !== 'sqlite') {
+            $this->command->warn('⚠  AdminSeeder dilewati: isi ADMIN_EMAIL & ADMIN_PASSWORD di .env dulu.');
+            $this->command->warn('   Password default tidak boleh dipakai di database bersama.');
+
+            return;
+        }
+
         DB::table('users')->updateOrInsert(
             ['email' => $email],
             [

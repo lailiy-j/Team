@@ -8,7 +8,9 @@ use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
+use App\Http\Controllers\Admin\PrintQueueController as AdminPrintQueueController;
 use App\Http\Controllers\CartController;
+use App\Http\Controllers\ChatbotController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\NotaController;
 use App\Http\Controllers\PrintController;
@@ -78,6 +80,23 @@ Route::middleware('guest')->group(function () {
 
 /*
 |--------------------------------------------------------------------------
+| AI CHATBOT — endpoint untuk halaman Tanya AI (SDD M-04)
+|--------------------------------------------------------------------------
+| Publik (guest boleh tanya-tanya). Keranjang & cetak dari chat tetap lewat
+| endpoint /keranjang & /layanan-cetak yang wajib login.
+*/
+Route::prefix('chatbot')->name('chatbot.')->group(function () {
+    Route::get('/history', [ChatbotController::class, 'history'])->name('history');
+    Route::post('/message', [ChatbotController::class, 'send'])->middleware('throttle:20,1')->name('message');
+    Route::post('/reset', [ChatbotController::class, 'reset'])->middleware('throttle:10,1')->name('reset');
+    Route::post('/sessions/{token}/open', [ChatbotController::class, 'open'])
+        ->middleware(['auth', 'throttle:20,1'])
+        ->whereUuid('token')
+        ->name('open');
+});
+
+/*
+|--------------------------------------------------------------------------
 | ADMIN — 5 halaman  (URL: /admin/...)
 |--------------------------------------------------------------------------
 */
@@ -95,13 +114,15 @@ Route::prefix('admin')->name('admin.')->group(function () {
     // Protected admin pages
     Route::middleware(['auth', 'admin'])->group(function () {
         Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
+        Route::get('/cek-order/{kode}', [AdminDashboardController::class, 'cekOrder'])->name('cek-order');
         Route::get('/pesanan', [AdminOrderController::class, 'index'])->name('pesanan');
         Route::post('/pesanan/{order}/verifikasi', [AdminOrderController::class, 'verifikasi'])->name('pesanan.verifikasi');
         Route::post('/pesanan/{order}/tolak', [AdminOrderController::class, 'tolak'])->name('pesanan.tolak');
         Route::patch('/pesanan/{order}/status', [AdminOrderController::class, 'ubahStatus'])->name('pesanan.status');
         Route::get('/pesanan/{order}/bukti', [NotaController::class, 'bukti'])->name('pesanan.bukti');
         Route::get('/cetak/{printJob}/unduh', [AdminOrderController::class, 'unduhCetak'])->name('cetak.unduh');
-        Route::view('/pesanan-cetak', 'pages.admin.pesanan-cetak')->name('cetak');
+        Route::get('/pesanan-cetak', [AdminPrintQueueController::class, 'index'])->name('cetak');
+        Route::patch('/pesanan-cetak/{printJob}', [AdminPrintQueueController::class, 'ubahStatus'])->name('cetak.status');
         Route::get('/produk', [AdminProductController::class, 'index'])->name('produk');
         Route::post('/produk', [AdminProductController::class, 'store'])->name('produk.store');
         Route::put('/produk/{product}', [AdminProductController::class, 'update'])->name('produk.update');

@@ -6,6 +6,7 @@ use App\Models\PrintJob;
 use App\Models\Setting;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class PrintController extends Controller
 {
@@ -48,7 +49,7 @@ class PrintController extends Controller
         ]);
 
         if (PrintJob::hitungHalaman($data['halaman']) > 2000) {
-            return back()->withErrors(['halaman' => 'Maksimal 2.000 halaman per pengajuan.'])->withInput();
+            throw ValidationException::withMessages(['halaman' => 'Maksimal 2.000 halaman per pengajuan.']);
         }
 
         $file = $request->file('dokumen');
@@ -65,6 +66,15 @@ class PrintController extends Controller
         ]);
         $job->hitungHarga();
         $job->save();
+
+        // Dipanggil dari chatbot (fetch)
+        if ($request->wantsJson()) {
+            return response()->json([
+                'pesan'          => 'Pesanan cetak ditambahkan ke keranjang',
+                'estimated_cost' => $job->harga,
+                'jumlah'         => $request->user()->jumlahKeranjang(),
+            ], 201);
+        }
 
         if ($request->input('aksi') === 'bayar') {
             return redirect()->route('checkout');

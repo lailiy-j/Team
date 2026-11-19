@@ -17,6 +17,7 @@ class Category extends Model
         'nama',
         'slug',
         'kode',
+        'keywords',
     ];
 
     protected static function booted(): void

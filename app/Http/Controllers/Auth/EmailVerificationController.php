@@ -17,7 +17,10 @@ class EmailVerificationController extends Controller
             return redirect()->intended(route('akun'));
         }
 
-        return redirect()->route('akun')
+        // Dari tombol Checkout → tetap di keranjang supaya pelanggan langsung melihat penjelasannya
+        $tujuan = $request->user()->jumlahKeranjang() > 0 ? 'keranjang' : 'akun';
+
+        return redirect()->route($tujuan)
             ->with('error', 'Verifikasi email dulu sebelum checkout. Cek email kamu atau kirim ulang link verifikasi.');
     }
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Update website ke versi terbaru dari GitHub. Dijalankan DI SERVER sebagai azureuser:
-#   cd /var/www/abadi-makmur && bash deploy/deploy.sh          (branch main)
-#   cd /var/www/abadi-makmur && bash deploy/deploy.sh be       (branch lain)
+#   cd /var/www/abadi-makmur && bash deploy/deploy.sh          (branch be, default)
+#   cd /var/www/abadi-makmur && bash deploy/deploy.sh main     (branch lain)
 # Aman diulang. Migrasi hanya menambah tabel/kolom (tidak pernah migrate:fresh).
 #
 # Hak akses: kode milik azureuser, grup www-data (PHP-FPM).
@@ -9,7 +9,7 @@
 set -euo pipefail
 
 APP_DIR=/var/www/abadi-makmur
-BRANCH=${1:-main}
+BRANCH=${1:-be}
 ARTISAN="sudo -u www-data php artisan"
 
 cd "$APP_DIR"

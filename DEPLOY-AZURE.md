@@ -18,7 +18,7 @@ update berikutnya cukup langkah 12.
 
 ## 0. Persiapan (di laptop / browser)
 
-1. **Kode sudah di GitHub.** Commit & push branch `be`, lalu merge ke `main` (yang di-deploy adalah `main`).
+1. **Kode sudah di GitHub.** Commit & push branch `be`. Yang di-deploy adalah branch `be` (berisi frontend + backend lengkap; `main` di repo ini masih riwayat lama yang terpisah).
 2. **Project Supabase produksi.** Buat project baru di Supabase (region yang tersedia, mis. Tokyo).
    Ambil kredensial di **Connect → Session pooler** (host `aws-0-…pooler.supabase.com`, port `5432`,
    user `postgres.xxxx`). Simpan password-nya baik-baik.
@@ -86,7 +86,7 @@ Keluar (`exit`) lalu masuk SSH lagi supaya grup `www-data` aktif. Lalu:
 
 **Kalau repo publik:**
 ```bash
-git clone -b main https://github.com/lailiy-j/Team.git /var/www/abadi-makmur
+git clone -b be https://github.com/lailiy-j/Team.git /var/www/abadi-makmur
 ```
 
 **Kalau repo privat** — pakai *deploy key* (hanya bisa membaca repo ini):
@@ -98,7 +98,7 @@ Salin isi yang tampil → GitHub repo → **Settings → Deploy keys → Add dep
 Pemilik repo (`lailiy-j`) yang bisa menambahkannya. Lalu:
 ```bash
 printf 'Host github.com\n  IdentityFile ~/.ssh/github_deploy\n' >> ~/.ssh/config
-git clone -b main git@github.com:lailiy-j/Team.git /var/www/abadi-makmur
+git clone -b be git@github.com:lailiy-j/Team.git /var/www/abadi-makmur
 ```
 
 ## 6. File `.env` produksi
@@ -159,7 +159,7 @@ chmod 640 .env && sudo chown azureuser:www-data .env
 ```bash
 cd /var/www/abadi-makmur
 php artisan storage:link
-bash deploy/deploy.sh main
+bash deploy/deploy.sh be
 sudo -u www-data php artisan db:seed --class=CategorySeeder --force
 sudo -u www-data php artisan db:seed --class=AdminSeeder --force
 ```
@@ -213,7 +213,7 @@ sudo crontab -u www-data -l
 - [ ] Layanan cetak (upload PDF), chatbot (tanya + lampiran 📎), rekap Excel bulan ini
 - [ ] Buka di HP
 
-## 12. Update berikutnya (setiap ada perubahan di `main`)
+## 12. Update berikutnya (setiap ada perubahan di `be`)
 
 ```bash
 ssh -i "$env:USERPROFILE\.ssh\abadi-makmur-web_key.pem" azureuser@104.46.236.4

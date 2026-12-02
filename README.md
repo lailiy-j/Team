@@ -141,6 +141,9 @@ end $$;
 
 ## 9. Sebelum deploy / demo online
 
+> Panduan lengkap untuk server Azure (Ubuntu + Nginx + HTTPS + cron) ada di **[DEPLOY-AZURE.md](DEPLOY-AZURE.md)**.
+> Update berikutnya cukup `bash deploy/deploy.sh` di server.
+
 - `.env` server: `APP_ENV=production`, `APP_DEBUG=false` (**wajib** — kalau `true`, halaman error membocorkan password).
 - `APP_URL` = alamat website asli; isi `MAIL_*`, `LLM_API_KEY`, `ADMIN_*` di server.
 - `composer install --no-dev --optimize-autoloader`, `npm run build`, `php artisan migrate --force`,

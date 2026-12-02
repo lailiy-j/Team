@@ -99,10 +99,13 @@ class DokumenCetakDanNotaPdfTest extends TestCase
 
     public function test_endpoint_hitung_halaman(): void
     {
-        $this->postJson('/layanan-cetak/hitung-halaman', ['dokumen' => $this->pdf(5)])
+        // Tamu tidak boleh mengunggah berkas untuk dibaca server
+        $this->postJson('/layanan-cetak/hitung-halaman', ['dokumen' => $this->pdf(5)])->assertUnauthorized();
+
+        $this->actingAs($this->user)->postJson('/layanan-cetak/hitung-halaman', ['dokumen' => $this->pdf(5)])
             ->assertOk()->assertJson(['halaman' => 5]);
 
-        $this->postJson('/layanan-cetak/hitung-halaman', ['dokumen' => UploadedFile::fake()->create('virus.exe', 10)])
+        $this->actingAs($this->user)->postJson('/layanan-cetak/hitung-halaman', ['dokumen' => UploadedFile::fake()->create('virus.exe', 10)])
             ->assertStatus(422);
 
         // File tidak disimpan

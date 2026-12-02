@@ -136,6 +136,21 @@ class ChatbotService
         return $reply;
     }
 
+    /** Tamu yang menekan "Cari barang dari dokumen": minta login dulu. */
+    public function attachmentLogin(ChatSession $session): ChatReply
+    {
+        $reply = new ChatReply(
+            text: config('chatbot.templates.ATTACH_LOGIN'),
+            intent: Intent::DOCUMENT_SEARCH,
+            action: ['label' => 'Masuk / Daftar', 'url' => url(config('chatbot.urls.login', '/login'))],
+        );
+
+        $this->log($session, 'bot', $reply->text, $reply->intent->value, 'rule', $reply->meta());
+        $session->touch();
+
+        return $reply;
+    }
+
     /**
      * Cari barang katalog yang disebut di dalam dokumen (teks PDF/DOCX). Berkas tidak disimpan.
      */

@@ -48,6 +48,14 @@ class ChatbotController extends Controller
      */
     public function attachment(Request $request, DocumentSearch $search): JsonResponse
     {
+        // Cari barang membaca isi berkas di server → khusus pelanggan yang login.
+        // Dicek sebelum validasi berkas: tamu tidak perlu (dan tidak bisa) mengunggah apa pun.
+        if ($request->input('aksi') === 'cari' && ! $request->user()) {
+            $session = $this->session($request);
+
+            return $this->respond($session, ['reply' => $this->chatbot->attachmentLogin($session)->toArray()]);
+        }
+
         $jenis = ['pdf', 'docx', 'jpg', 'jpeg', 'png'];
         $data = $request->validate([
             'aksi'      => ['required', 'in:pilih,cari'],

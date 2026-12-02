@@ -73,7 +73,25 @@ class ChatbotLampiranTest extends TestCase
 
     private function cari(UploadedFile $file)
     {
-        return $this->post('/chatbot/lampiran', ['aksi' => 'cari', 'dokumen' => $file], ['Accept' => 'application/json'])->assertOk();
+        return $this->actingAs($this->pelanggan())
+            ->post('/chatbot/lampiran', ['aksi' => 'cari', 'dokumen' => $file], ['Accept' => 'application/json'])
+            ->assertOk();
+    }
+
+    public function test_tamu_diminta_login_sebelum_cari_barang_dan_berkas_tidak_dibaca(): void
+    {
+        $res = $this->post('/chatbot/lampiran', ['aksi' => 'cari', 'dokumen' => $this->docx('pulpen dan buku tulis')], ['Accept' => 'application/json'])
+            ->assertOk();
+
+        $this->assertStringContainsString('perlu masuk (login)', $res->json('reply.reply'));
+        $this->assertSame(route('login'), $res->json('reply.action.url'));
+        $this->assertSame([], $res->json('reply.products'));
+
+        // Tanpa berkas pun (seperti yang dikirim JS untuk tamu) jawabannya sama, bukan error validasi
+        $this->postJson('/chatbot/lampiran', ['aksi' => 'cari'])->assertOk()->assertJsonPath('reply.action.label', 'Masuk / Daftar');
+
+        // Pilihan cetak/cari tetap bisa dilihat tamu (tidak ada berkas yang diunggah)
+        $this->postJson('/chatbot/lampiran', ['aksi' => 'pilih', 'nama' => 'a.pdf', 'ekstensi' => 'pdf'])->assertOk();
     }
 
     // ================= PILIHAN SAAT BERKAS DILAMPIRKAN =================
@@ -160,10 +178,12 @@ class ChatbotLampiranTest extends TestCase
         $this->postJson('/chatbot/lampiran', ['aksi' => 'pilih', 'nama' => 'virus.exe', 'ekstensi' => 'exe'])
             ->assertStatus(422)->assertJsonValidationErrors('ekstensi');
 
-        $this->post('/chatbot/lampiran', ['aksi' => 'cari', 'dokumen' => UploadedFile::fake()->create('virus.exe', 10)], ['Accept' => 'application/json'])
+        $pelanggan = $this->pelanggan();
+        $this->actingAs($pelanggan)
+            ->post('/chatbot/lampiran', ['aksi' => 'cari', 'dokumen' => UploadedFile::fake()->create('virus.exe', 10)], ['Accept' => 'application/json'])
             ->assertStatus(422)->assertJsonValidationErrors('dokumen');
 
-        $this->postJson('/chatbot/lampiran', ['aksi' => 'cari'])->assertStatus(422)->assertJsonValidationErrors('dokumen');
+        $this->actingAs($pelanggan)->postJson('/chatbot/lampiran', ['aksi' => 'cari'])->assertStatus(422)->assertJsonValidationErrors('dokumen');
         $this->postJson('/chatbot/lampiran', ['aksi' => 'hapus'])->assertStatus(422);
     }
 }

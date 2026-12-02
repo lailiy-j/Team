@@ -445,7 +445,8 @@ async function searchFile(file) {
 
     const body = new FormData();
     body.append('aksi', 'cari');
-    body.append('dokumen', file);
+    // Tamu tidak mengunggah berkas: server langsung membalas "login dulu"
+    if (root.dataset.loggedIn === '1') body.append('dokumen', file);
     const { ok, status, data } = await api(URLS.lampiran, { method: 'POST', body, json: false }).catch(() => ({ ok: false, status: 0 }));
 
     stop();

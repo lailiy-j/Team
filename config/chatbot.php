@@ -93,6 +93,7 @@ return [
         // Lampiran dokumen/gambar (📎): pilihan cetak atau cari barang + batasan layanan
         'ATTACH_CHOICE'     => 'Berkas :nama sudah aku terima. Mau diapakan?',
         'ATTACH_IMAGE_ONLY' => "Berkas gambar :nama sudah aku terima.\nUntuk gambar/foto, aku hanya bisa membantu MENCETAK. Aku belum bisa mengenali barang di dalam foto, jadi kalau mau cari barang, ketik namanya ya (mis. \"pulpen gel\").",
+        'ATTACH_LOGIN'      => 'Untuk mencari barang dari dokumen, kamu perlu masuk (login) dulu ya. Setelah login, kirim lagi berkasnya lewat 📎.',
         'ATTACH_FOUND'      => 'Dari dokumen :nama, aku menemukan :count barang yang ada di katalog kami:',
         'ATTACH_NOT_FOUND'  => "Aku sudah membaca :nama, tapi tidak menemukan nama barang dari katalog kami di dalamnya.\nPencarian ini mencocokkan teks di dokumen (mis. daftar belanja) dengan nama produk. Coba ketik nama barangnya, atau cetak saja dokumennya.",
         'ATTACH_NO_TEXT'    => "Aku tidak bisa membaca teks dari :nama (mungkin hasil scan/foto atau dokumennya terkunci), jadi barangnya belum bisa aku cari.\nDokumen ini tetap bisa dicetak, atau ketik nama barang yang kamu cari ya.",

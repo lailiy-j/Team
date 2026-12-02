@@ -31,8 +31,9 @@ Route::get('/katalog', [ProductController::class, 'index'])->name('katalog');
 Route::get('/katalog/{slug}', [ProductController::class, 'show'])->name('produk.detail');
 Route::get('/stok', [ProductController::class, 'stok'])->middleware('throttle:120,1')->name('stok'); // stok live
 Route::get('/layanan-cetak', [PrintController::class, 'create'])->name('cetak');
+// Membaca berkas di server → hanya untuk yang login (mengajukan cetak juga wajib login)
 Route::post('/layanan-cetak/hitung-halaman', [PrintController::class, 'hitungHalaman'])
-    ->middleware('throttle:20,1')
+    ->middleware(['auth', 'throttle:20,1'])
     ->name('cetak.hitung-halaman');
 Route::view('/tanya-ai', 'pages.user.chatbot')->name('chatbot');
 

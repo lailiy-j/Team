@@ -147,10 +147,17 @@ JAM_TOKO="Senin–Sabtu 08.00–20.00"
 LLM_API_KEY=isi-key-groq
 ```
 
-Hapus tanda `#` di depan baris `DB_*` kalau masih ada. Lalu buat APP_KEY:
+Hapus tanda `#` di depan baris `DB_*` kalau masih ada.
+
+> Cara cepat: salin `.env` dari laptop (`scp -i <kunci.pem> .env azureuser@104.46.236.4:/var/www/abadi-makmur/.env`),
+> lalu ubah baris `APP_ENV`, `APP_DEBUG`, `APP_URL`, `LOG_LEVEL`, `SESSION_DRIVER`, `QUEUE_CONNECTION`, `CACHE_STORE`,
+> `DB_PERSISTENT` seperti di atas.
+
+Pasang library PHP dulu (`artisan` butuh folder `vendor`), baru buat APP_KEY:
 
 ```bash
-php artisan key:generate
+composer install --no-dev --optimize-autoloader --no-interaction
+php artisan key:generate --force
 chmod 640 .env && sudo chown azureuser:www-data .env
 ```
 

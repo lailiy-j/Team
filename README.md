@@ -1,64 +1,165 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400"></a></p>
+# Teman Abadi Makmur — E-Commerce & AI Chatbot
 
-<p align="center">
-<a href="https://travis-ci.org/laravel/framework"><img src="https://travis-ci.org/laravel/framework.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Sistem e-commerce dan AI chatbot untuk digitalisasi **UMKM Abadi Makmur Tasikmalaya** (toko alat tulis & jasa cetak).
+Pelanggan memesan produk atau cetak dokumen, membayar lewat **QRIS toko + unggah bukti**, lalu mengambil pesanan
+di toko dengan **Order ID**. Computing Project — S-1 Informatika, Universitas Telkom.
 
-## About Laravel
+| Bagian | Teknologi |
+|---|---|
+| Framework | Laravel 12 (PHP 8.2+) |
+| Tampilan | Blade + Tailwind CSS + Vite, Vanilla JS |
+| Database | Supabase (PostgreSQL) untuk tim · SQLite untuk develop lokal |
+| AI Chatbot | Rule-based + LLM Groq (fallback) — lihat [PANDUAN-CHATBOT.md](PANDUAN-CHATBOT.md) |
+| Email | SMTP Gmail (verifikasi email & reset kata sandi) |
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+---
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## 1. Yang perlu disiapkan
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- **PHP 8.2+** dengan ekstensi `pdo_sqlite`, `pdo_pgsql`, `fileinfo` aktif.
+  Pengguna XAMPP: buka `php.ini`, hapus tanda `;` di depan `extension=pdo_pgsql` dan `extension=pgsql`.
+- **Composer** dan **Node.js 20+** (npm).
+- **Git**, akses ke repo ini.
 
-## Learning Laravel
+Cek cepat: `php -m` harus memuat `pdo_pgsql` dan `pdo_sqlite`.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## 2. Instalasi pertama kali
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains over 1500 video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+```bash
+git clone https://github.com/lailiy-j/Team.git
+cd Team
+git switch be                  # atau main setelah be digabung
 
-## Laravel Sponsors
+composer install
+npm install
+npm run build                  # wajib: folder public/build tidak ikut Git
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the Laravel [Patreon page](https://patreon.com/taylorotwell).
+cp .env.example .env
+php artisan key:generate
+php artisan storage:link       # supaya foto produk hasil upload bisa tampil
+```
 
-### Premium Partners
+Lalu pilih database (bagian 3), jalankan migrasi, dan nyalakan server:
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Cubet Techno Labs](https://cubettech.com)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[Many](https://www.many.co.uk)**
-- **[Webdock, Fast VPS Hosting](https://www.webdock.io/en)**
-- **[DevSquad](https://devsquad.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[OP.GG](https://op.gg)**
-- **[WebReinvent](https://webreinvent.com/?utm_source=laravel&utm_medium=github&utm_campaign=patreon-sponsors)**
-- **[Lendio](https://lendio.com)**
+```bash
+php artisan serve              # buka http://127.0.0.1:8000
+```
 
-## Contributing
+## 3. Database
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+### A. SQLite lokal (paling mudah untuk develop)
+`.env.example` sudah memakai SQLite. Cukup:
 
-## Code of Conduct
+```bash
+php artisan migrate --seed     # jawab "yes" kalau ditanya membuat database.sqlite
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Hasilnya: 6 kategori, 11 produk contoh, tarif cetak, dan akun admin lokal
+`admin@abadimakmur.id` / `Admin@2024!` (**hanya untuk lokal**).
 
-## Security Vulnerabilities
+### B. Supabase (database bersama tim)
+1. Minta isi `DB_*` ke ketua tim **lewat chat pribadi** (jangan di grup / GitHub).
+2. Di `.env`: ubah `DB_CONNECTION=pgsql`, buka komentar baris `DB_*`, isi nilainya, dan set `DB_PERSISTENT=true`
+   (server Supabase jauh, opsi ini mempercepat ±1 detik per halaman).
+3. `php artisan config:clear`
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+> ⚠️ **Database Supabase dipakai bersama.**
+> - **Jangan pernah** `migrate:fresh`, `migrate:rollback`, atau `db:wipe` ke Supabase tanpa kabar di grup — data semua orang terhapus.
+> - Migrasi baru cukup `php artisan migrate` (aman, hanya menambah).
+> - Seed admin ke Supabase **wajib** mengisi `ADMIN_EMAIL` & `ADMIN_PASSWORD`; tanpa itu seeder admin sengaja dilewati.
+> - Setelah ada tabel baru, aktifkan RLS di Supabase → SQL Editor (lihat bagian 8).
+> - Project Supabase gratis **dijeda otomatis** kalau tidak dipakai ±7 hari. Error `tenant/user ... not found` = buka dashboard Supabase → **Restore project**.
 
-## License
+## 4. Isi `.env` lainnya
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+| Variabel | Untuk | Catatan |
+|---|---|---|
+| `MAIL_*` | Email verifikasi & reset sandi | Lokal: `MAIL_MAILER=log` (email ditulis ke `storage/logs/laravel.log`). Sungguhan: `smtp`, `smtp.gmail.com`, port `587`, **App Password** Gmail toko |
+| `LLM_API_KEY` | Chatbot menjawab pertanyaan bebas | Key Groq dari console.groq.com. Kosong pun chatbot tetap jalan (menu rule-based) |
+| `ALAMAT_TOKO`, `JAM_TOKO` | Tampil di checkout & nota | |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Akun admin (`php artisan db:seed --class=AdminSeeder`) | Wajib untuk Supabase / server publik |
+| `EMAIL_DNS_CHECK` | Tolak email berdomain palsu saat daftar | Set `false` kalau sedang offline |
+
+Gambar QRIS toko diunggah admin di **Admin → Tarif & QRIS** (cadangan: file `public/images/qris-toko.png`;
+selama keduanya belum ada, checkout menampilkan QR contoh). Butuh `php artisan storage:link`.
+
+Email status pesanan (diverifikasi / ditolak / siap diambil) dikirim lewat `MAIL_*` yang sama, dan bisa dimatikan
+pelanggan di Pengaturan Akun.
+
+> 🔒 `.env` berisi password database, Gmail, dan API key. **Jangan pernah di-commit atau dikirim ke grup.**
+> Sebelum `git push`, cek `git status` — `.env` tidak boleh ada di daftar.
+
+## 5. Halaman utama
+
+| Pelanggan | Admin (`/admin`) |
+|---|---|
+| `/` Beranda · `/katalog` · `/katalog/{slug}` | `/admin/login` |
+| `/layanan-cetak` · `/tanya-ai` (chatbot) | `/admin` Dashboard + Cek Order ID (pick-up) |
+| `/keranjang` → `/checkout` → `/nota/{id}` | `/admin/pesanan` Verifikasi QRIS & terbitkan Order ID |
+| `/register` · `/login` · `/lupa-password` | `/admin/pesanan-cetak` Antrian cetak (kanban) |
+| | `/admin/rekap?bulan=2026-11` Unduh rekap bulanan Excel (tombol di Dashboard) |
+| `/akun` Riwayat pesanan & pengaturan akun | `/admin/produk` Katalog produk · `/admin/tarif-cetak` |
+
+**Alur pesanan:** keranjang → checkout (unggah bukti QRIS) → *Menunggu Verifikasi* → admin verifikasi →
+Order ID `AM-YYMMDD-XXXX` terbit, stok berkurang → *Diproses* → *Siap Diambil* → pelanggan tunjukkan Order ID → *Selesai*.
+Checkout mewajibkan email pelanggan sudah diverifikasi.
+
+**Tips uji 2 akun sekaligus** tanpa login-logout: admin di `http://127.0.0.1:8000`, pelanggan di `http://localhost:8000`
+(atau jendela Incognito / browser lain).
+
+## 6. Testing
+
+```bash
+php artisan test
+```
+
+Test otomatis **selalu** memakai SQLite di memori (dikunci di `phpunit.xml` dan `tests/TestCase.php`),
+jadi aman dijalankan kapan saja — tidak menyentuh Supabase. Jalankan sebelum setiap push; semua harus lulus.
+
+## 7. Alur kerja Git tim
+
+- `main` — versi stabil, hanya diubah lewat Pull Request.
+- `be` — backend, `frontend` — frontend.
+- Sebelum mulai kerja: `git pull`. Sebelum push: `php artisan test`, lalu `git status` (pastikan tidak ada `.env`).
+- Setelah pull perubahan orang lain: `composer install`, `npm install`, `npm run build`, `php artisan migrate`.
+- Mengubah halaman yang sudah disambungkan ke backend (file di `resources/views/pages/**`)? Kabari tim dulu supaya tidak bentrok.
+
+## 8. Supabase: aktifkan RLS untuk tabel baru
+
+Laravel memakai user pemilik tabel, jadi RLS tidak mengganggu aplikasi — RLS hanya menutup akses dari API publik Supabase.
+Jalankan setelah `php artisan migrate` yang membuat tabel baru (Supabase → SQL Editor → Run):
+
+```sql
+do $$
+declare t record;
+begin
+  for t in select tablename from pg_tables where schemaname = 'public' loop
+    execute format('alter table public.%I enable row level security', t.tablename);
+  end loop;
+end $$;
+```
+
+## 9. Sebelum deploy / demo online
+
+> Panduan lengkap untuk server Azure (Ubuntu + Nginx + HTTPS + cron) ada di **[DEPLOY-AZURE.md](DEPLOY-AZURE.md)**.
+> Update berikutnya cukup `bash deploy/deploy.sh` di server.
+
+- `.env` server: `APP_ENV=production`, `APP_DEBUG=false` (**wajib** — kalau `true`, halaman error membocorkan password).
+- `APP_URL` = alamat website asli; isi `MAIL_*`, `LLM_API_KEY`, `ADMIN_*` di server.
+- `composer install --no-dev --optimize-autoloader`, `npm run build`, `php artisan migrate --force`,
+  `php artisan storage:link`, lalu `php artisan config:cache`, `route:cache`, `view:cache`.
+- Jalankan scheduler (`php artisan schedule:run` tiap menit lewat cron) untuk menghapus log chat > 90 hari.
+- Pilih hosting yang region-nya dekat dengan region Supabase supaya cepat.
+
+## 10. Masalah umum
+
+| Gejala | Penyebab & solusi |
+|---|---|
+| `could not find driver` | Ekstensi `pdo_pgsql` / `pdo_sqlite` belum aktif di `php.ini` |
+| `tenant/user ... not found` | Project Supabase dijeda → Restore di dashboard Supabase |
+| Tampilan berantakan / tanpa warna | `npm run build` belum dijalankan |
+| Foto produk tidak tampil | `php artisan storage:link` belum dijalankan |
+| `419 Page Expired` | Halaman form terlalu lama terbuka → muat ulang halaman lalu kirim lagi |
+| Tidak bisa checkout | Email pelanggan belum diverifikasi (lihat kotak kuning di keranjang) |
+| Email tidak sampai | `MAIL_MAILER=log` → cek `storage/logs/laravel.log`; kalau `smtp`, cek App Password & folder Spam |
+| `The environment file is invalid` | Ada nilai berspasi di `.env` tanpa tanda kutip (mis. App Password) |

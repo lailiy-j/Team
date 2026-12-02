@@ -1,0 +1,61 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+
+/* ===== Warna & font dari desain Teman Abadi Makmur ===== */
+@theme {
+    --font-sans: 'Montserrat', ui-sans-serif, system-ui, sans-serif;
+    --font-heading: 'Poppins', ui-sans-serif, system-ui, sans-serif;
+
+    --color-navy: #12364f;        /* teks judul, sidebar admin */
+    --color-navy-light: #1e4a68;
+    --color-brand: #8e1b1f;       /* tombol utama merah */
+    --color-brand-dark: #741519;
+    --color-cream: #fbf6ec;       /* background halaman */
+    --color-cream-dark: #f7ebd8;  /* placeholder gambar, highlight */
+    --color-line: #efe4d2;        /* border card */
+    --color-success: #1f6b3a;
+    --color-warning: #8a6200;
+}
+
+/* ===== Komponen kecil yang sering dipakai ===== */
+@layer components {
+    .card {
+        @apply rounded-2xl border border-line bg-white;
+    }
+    .btn-primary {
+        @apply inline-flex items-center justify-center gap-2 rounded-lg bg-brand px-5 py-3 font-semibold text-white transition hover:bg-brand-dark;
+    }
+    .btn-outline {
+        @apply inline-flex items-center justify-center gap-2 rounded-lg border border-brand bg-white px-5 py-3 font-semibold text-brand transition hover:bg-red-50;
+    }
+    .btn-navy {
+        @apply inline-flex items-center justify-center gap-2 rounded-lg bg-navy px-5 py-3 font-semibold text-white transition hover:bg-navy-light;
+    }
+    .input {
+        @apply w-full rounded-lg border border-gray-200 bg-gray-100 px-4 py-3 text-sm outline-none focus:border-navy focus:bg-white;
+    }
+    .label {
+        @apply mb-1.5 block text-sm font-semibold text-navy;
+    }
+    .heading {
+        @apply font-heading font-bold text-navy;
+    }
+
+    /* ===== Chatbot ===== */
+    .bubble-ai {
+        @apply w-fit max-w-xl rounded-2xl rounded-tl-sm border border-line bg-white px-4 py-3 text-sm leading-relaxed;
+    }
+    .bubble-user {
+        @apply w-fit max-w-md rounded-2xl rounded-tr-sm bg-brand px-4 py-2.5 text-sm text-white;
+    }
+    .chip {
+        @apply rounded-full border border-line bg-white px-4 py-2 text-sm font-medium transition hover:border-brand;
+    }
+    .avatar-ai {
+        @apply grid h-8 w-8 shrink-0 place-items-center rounded-full bg-navy text-[11px] font-bold text-white;
+    }
+}

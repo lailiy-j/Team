@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
@@ -14,11 +16,11 @@ class AuthController extends Controller
      */
     public function showLogin()
     {
-        if (Auth::check() && Auth::user()->role === 'admin') {
+        if (Auth::check() && Auth::user()->isAdmin()) {
             return redirect()->route('admin.dashboard');
         }
 
-        return view('admin.auth.login');
+        return view('pages.admin.login');
     }
 
     /**
@@ -36,14 +38,27 @@ class AuthController extends Controller
             'password.min'      => 'Kata sandi minimal 6 karakter.',
         ]);
 
+        // Limit to 5 attempts per minute per email + IP
+        $throttleKey = 'admin-login|' . Str::lower($request->input('email')) . '|' . $request->ip();
+
+        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            $seconds = RateLimiter::availableIn($throttleKey);
+
+            return back()->withErrors([
+                'email' => 'Terlalu banyak percobaan masuk. Coba lagi dalam ' . $seconds . ' detik.',
+            ])->withInput($request->only('email'));
+        }
+
         $credentials = $request->only('email', 'password');
         $remember    = $request->boolean('remember');
 
         if (Auth::attempt($credentials, $remember)) {
+            RateLimiter::clear($throttleKey);
+
             $user = Auth::user();
 
             // Only allow admin role
-            if ($user->role !== 'admin') {
+            if (!$user->isAdmin()) {
                 Auth::logout();
                 return back()->withErrors([
                     'email' => 'Akses ditolak. Akses hanya untuk pengelola UMKM Abadi Makmur.',
@@ -71,6 +86,8 @@ class AuthController extends Controller
             return redirect()->route('admin.dashboard')
                 ->with('success', 'Selamat datang kembali, ' . $user->name . '!');
         }
+
+        RateLimiter::hit($throttleKey, 60);
 
         return back()->withErrors([
             'email' => 'Email atau kata sandi salah. Silakan coba lagi.',

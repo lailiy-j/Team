@@ -19,8 +19,10 @@ class AdminMiddleware
                 ->with('error', 'Silakan masuk terlebih dahulu.');
         }
 
-        if (Auth::user()->role !== 'admin') {
+        if (!Auth::user()->isAdmin()) {
             Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
             return redirect()->route('admin.login')
                 ->with('error', 'Akses ditolak. Halaman ini khusus untuk admin.');
         }

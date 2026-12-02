@@ -3,86 +3,161 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Order;
+use App\Services\RekapBulanan;
 use Illuminate\Http\Request;
-use Carbon\Carbon;
+use Illuminate\Support\Str;
 
 class DashboardController extends Controller
 {
     /**
-     * Show admin dashboard.
+     * Show admin dashboard: statistik hari ini, grafik 7 hari, pesanan terbaru.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $todayDate = Carbon::now()->locale('id')->isoFormat('dddd, D MMM Y');
+        // Grafik: pesanan masuk per hari (7 hari terakhir, termasuk hari ini)
+        $mulai = today()->subDays(6);
+        $pesanan7Hari = Order::where('created_at', '>=', $mulai)->get(['created_at', 'sumber']);
 
-        $metrics = [
-            'orders_today' => 18,
-            'orders_today_web' => 12,
-            'orders_today_bot' => 6,
-            'pending_verification' => 4,
-            'ready_for_pickup' => 6,
-            'revenue_today' => 'Rp1,24 jt',
-            'revenue_orders_count' => 14,
+        $grafik = collect(range(0, 6))->map(function (int $i) use ($mulai, $pesanan7Hari) {
+            $hari = $mulai->copy()->addDays($i);
+            $diHari = $pesanan7Hari->filter(fn (Order $o) => $o->created_at->isSameDay($hari));
+
+            return [
+                'hari'    => $hari->locale('id')->isoFormat('ddd'),
+                'web'     => $diHari->where('sumber', 'web')->count(),
+                'chatbot' => $diHari->where('sumber', 'chatbot')->count(),
+            ];
+        })->all();
+
+        $admin = $request->user();
+
+        return view('pages.admin.dashboard', [
+            'statistik'    => $this->statistik(),
+            'grafik'       => $grafik,
+            'pesananMasuk' => $this->pesananMasuk(),
+            'tanggal'      => now()->locale('id')->isoFormat('dddd, D MMM Y'),
+            'admin'        => ['nama' => $admin->name, 'inisial' => $admin->inisial],
+        ]);
+    }
+
+    /**
+     * Data terbaru untuk tampilan "live" admin (dipanggil berkala oleh browser):
+     * badge sidebar selalu; statistik & pesanan masuk hanya kalau ?dashboard=1.
+     */
+    public function live(Request $request)
+    {
+        $data = ['badge' => Order::badgeAdmin()];
+
+        if ($request->boolean('dashboard')) {
+            $data['statistik'] = $this->statistik();
+            $data['pesanan_masuk'] = $this->pesananMasuk();
+        }
+
+        return response()->json($data)->header('Cache-Control', 'no-store');
+    }
+
+    private function statistik(): array
+    {
+        $hariIni = Order::whereDate('created_at', today())->get(['id', 'sumber']);
+
+        $lunasHariIni = Order::whereDate('verified_at', today())
+            ->whereIn('status', Order::STATUS_ADMIN)
+            ->get(['total']);
+
+        return [
+            [
+                'label' => 'Pesanan hari ini',
+                'nilai' => (string) $hariIni->count(),
+                'ket'   => $hariIni->where('sumber', 'web')->count() . ' web · ' . $hariIni->where('sumber', 'chatbot')->count() . ' chatbot',
+                'warna' => 'text-navy',
+            ],
+            [
+                'label' => 'Menunggu verifikasi',
+                'nilai' => (string) Order::where('status', Order::MENUNGGU)->count(),
+                'ket'   => 'Bukti QRIS perlu dicek',
+                'warna' => 'text-brand',
+            ],
+            [
+                'label' => 'Siap diambil',
+                'nilai' => (string) Order::where('status', Order::SIAP)->count(),
+                'ket'   => 'Menunggu pelanggan datang',
+                'warna' => 'text-success',
+            ],
+            [
+                'label' => 'Pendapatan hari ini',
+                'nilai' => $this->rupiahSingkat($lunasHariIni->sum('total')),
+                'ket'   => 'Dari ' . $lunasHariIni->count() . ' pesanan lunas',
+                'warna' => 'text-navy',
+            ],
         ];
+    }
 
-        $chartData = [
-            ['day' => 'Rab', 'web' => 13, 'chatbot' => 7, 'total' => 20],
-            ['day' => 'Kam', 'web' => 10, 'chatbot' => 6, 'total' => 16],
-            ['day' => 'Jum', 'web' => 15, 'chatbot' => 9, 'total' => 24],
-            ['day' => 'Sab', 'web' => 18, 'chatbot' => 11, 'total' => 29],
-            ['day' => 'Min', 'web' => 9,  'chatbot' => 4, 'total' => 13],
-            ['day' => 'Sen', 'web' => 13, 'chatbot' => 7, 'total' => 20],
-            ['day' => 'Sel', 'web' => 12, 'chatbot' => 6, 'total' => 18],
-        ];
+    private function pesananMasuk(): array
+    {
+        return Order::with('printJobs')->latest('id')->take(5)->get()->map(fn (Order $o) => [
+            'id'        => $o->kode ?? 'Pesanan #' . $o->id,
+            'pelanggan' => $o->nama,
+            'sumber'    => ucfirst($o->sumber) . ($o->printJobs->isNotEmpty() ? ' + Cetak' : ''),
+            'total'     => $o->total,
+            'status'    => $o->status_label,
+            'waktu'     => $o->created_at->isToday() ? $o->created_at->format('H:i')
+                : ($o->created_at->isYesterday() ? 'Kemarin' : $o->created_at->locale('id')->isoFormat('D MMM')),
+        ])->all();
+    }
 
-        $recentOrders = [
-            [
-                'order_id' => 'AM-241020-0187',
-                'customer' => 'Ainun Rara',
-                'source' => 'Web + Cetak',
-                'total' => 'Rp80.600',
-                'status' => 'Diproses',
-                'status_type' => 'process',
-                'time' => '00:42',
-            ],
-            [
-                'order_id' => 'AM-241020-0186',
-                'customer' => 'Dimas P.',
-                'source' => 'Chatbot',
-                'total' => 'Rp23.500',
-                'status' => 'Menunggu Verifikasi',
-                'status_type' => 'pending',
-                'time' => '00:31',
-            ],
-            [
-                'order_id' => 'AM-241019-0185',
-                'customer' => 'Siti N.',
-                'source' => 'Web',
-                'total' => 'Rp52.000',
-                'status' => 'Siap Diambil',
-                'status_type' => 'ready',
-                'time' => 'Kemarin',
-            ],
-            [
-                'order_id' => 'AM-241019-0184',
-                'customer' => 'Rizky A.',
-                'source' => 'Chatbot + Cetak',
-                'total' => 'Rp31.000',
-                'status' => 'Menunggu Verifikasi',
-                'status_type' => 'pending',
-                'time' => 'Kemarin',
-            ],
-            [
-                'order_id' => 'AM-241019-0183',
-                'customer' => 'Laila F.',
-                'source' => 'Web',
-                'total' => 'Rp14.000',
-                'status' => 'Diproses',
-                'status_type' => 'process',
-                'time' => 'Kemarin',
-            ],
-        ];
+    /**
+     * Unduh rekap 1 bulan ke Excel. GET /admin/rekap?bulan=2026-11 (default: bulan ini).
+     */
+    public function rekap(Request $request, RekapBulanan $rekap)
+    {
+        $request->validate([
+            'bulan' => ['nullable', 'date_format:Y-m', 'before_or_equal:' . now(RekapBulanan::ZONA)->format('Y-m')],
+        ], [
+            'bulan.date_format'     => 'Pilih bulan rekap yang valid.',
+            'bulan.before_or_equal' => 'Bulan rekap tidak boleh melewati bulan ini.',
+        ]);
 
-        return view('admin.dashboard', compact('todayDate', 'metrics', 'chartData', 'recentOrders'));
+        [$tahun, $bulan] = array_map('intval', explode('-', $request->input('bulan') ?: now(RekapBulanan::ZONA)->format('Y-m')));
+
+        $path = tempnam(sys_get_temp_dir(), 'rekap');
+        $rekap->tulis($tahun, $bulan, $path);
+
+        return response()->download($path, $rekap->namaFile($tahun, $bulan), [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ])->deleteFileAfterSend();
+    }
+
+    /**
+     * Cek Order ID saat pelanggan datang mengambil pesanan (dipanggil via fetch).
+     */
+    public function cekOrder(string $kode)
+    {
+        $order = Order::with(['items', 'printJobs'])
+            ->where('kode', Str::upper(trim($kode)))
+            ->first();
+
+        if (! $order) {
+            return response()->json(['ditemukan' => false], 404);
+        }
+
+        return response()->json([
+            'ditemukan' => true,
+            'id'        => $order->id,
+            'kode'      => $order->kode,
+            'status'    => $order->status_label,
+            'siap'      => $order->status === Order::SIAP,
+            'info'      => $order->nama . ' · ' . $order->ringkasan . ' · Lunas Rp' . number_format($order->total, 0, ',', '.'),
+        ]);
+    }
+
+    /**
+     * Rp1.240.000 → "Rp1,24 jt"; di bawah sejuta ditulis lengkap.
+     */
+    private function rupiahSingkat(int $angka): string
+    {
+        return $angka >= 1_000_000
+            ? 'Rp' . rtrim(rtrim(number_format($angka / 1_000_000, 2, ',', '.'), '0'), ',') . ' jt'
+            : 'Rp' . number_format($angka, 0, ',', '.');
     }
 }

@@ -27,6 +27,8 @@ final class ChatReply
         public readonly ?array $form = null,
         public readonly ?array $action = null,
         public readonly ?string $label = null,
+        // Tombol untuk berkas yang dilampirkan (📎): 'print' dan/atau 'search'
+        public readonly array $attachmentActions = [],
     ) {
     }
 
@@ -50,6 +52,7 @@ final class ChatReply
             'quick_replies' => $this->quickReplies,
             'form'          => $this->form,
             'action'        => $this->action,
+            'attachment_actions' => $this->attachmentActions,
             'intent'        => $this->intent->value,
             'source'        => $this->source,
         ];

@@ -12,7 +12,8 @@
 <div class="grid items-start gap-6 xl:grid-cols-[1fr_380px]">
 
     {{-- ================= TABEL PRODUK ================= --}}
-    <div class="card p-5">
+    {{-- min-w-0: tabel lebar cukup di-scroll di dalam kartu, kolom grid tidak ikut melebar --}}
+    <div class="card min-w-0 p-5">
         {{-- Filter dikirim ke server (GET) --}}
         <form id="form-filter" action="{{ route('admin.produk') }}" method="GET" class="grid gap-3 md:grid-cols-[2fr_1fr_1fr]">
             <div class="relative">
@@ -108,17 +109,49 @@
                     <input name="stok" type="number" min="0" class="input" required>
                 </div>
             </div>
-            <div>
-                <label class="label">Kategori</label>
-                <select name="category_id" class="input">
-                    @foreach ($kategori as $k)
-                        <option value="{{ $k->id }}">{{ $k->nama }}</option>
-                    @endforeach
-                </select>
+            <div class="grid grid-cols-[2fr_1fr] gap-3">
+                <div>
+                    <label class="label">Kategori <a href="{{ route('admin.kategori') }}" class="ml-1 text-xs font-normal text-brand underline">kelola</a></label>
+                    <select name="category_id" class="input">
+                        @foreach ($kategori as $k)
+                            <option value="{{ $k->id }}">{{ $k->nama }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="label">Satuan</label>
+                    <input name="satuan" class="input" maxlength="20" placeholder="pcs">
+                </div>
             </div>
             <div>
                 <label class="label">Deskripsi</label>
                 <textarea name="deskripsi" rows="3" class="input"></textarea>
+            </div>
+
+            {{-- Pilihan warna (boleh kosong) → dipilih pelanggan di halaman detail --}}
+            <div>
+                <div class="flex items-center justify-between">
+                    <label class="label mb-0">Pilihan warna</label>
+                    <button type="button" onclick="tambahBaris('warna')" class="text-xs font-semibold text-brand">+ Warna</button>
+                </div>
+                <div id="daftar-warna" class="mt-2 space-y-2"></div>
+            </div>
+
+            {{-- Spesifikasi: pasangan label → nilai --}}
+            <div>
+                <div class="flex items-center justify-between">
+                    <label class="label mb-0">Spesifikasi</label>
+                    <button type="button" onclick="tambahBaris('spesifikasi')" class="text-xs font-semibold text-brand">+ Baris</button>
+                </div>
+                <div id="daftar-spesifikasi" class="mt-2 space-y-2"></div>
+            </div>
+
+            {{-- Foto tambahan (selain foto utama), maks. {{ $maksFoto }} --}}
+            <div>
+                <label class="label">Foto tambahan <span class="font-normal text-gray-500">(maks. {{ $maksFoto }})</span></label>
+                <div id="foto-tambahan" class="grid grid-cols-3 gap-2"></div>
+                <input type="file" name="foto_tambahan[]" id="input-foto-tambahan" accept="image/*" multiple
+                       class="mt-2 block w-full text-xs file:mr-2 file:rounded-lg file:border-0 file:bg-cream-dark file:px-3 file:py-1.5 file:font-semibold">
             </div>
             <label class="flex cursor-pointer items-start gap-3 text-sm font-medium">
                 <input name="best" type="checkbox" value="1" class="mt-0.5 h-5 w-5 accent-brand">
@@ -130,8 +163,15 @@
             <button type="button" onclick="tutupPanel()" class="rounded-lg border border-line py-3 font-semibold text-navy hover:bg-cream">Batal</button>
             <button type="submit" id="tombol-simpan" class="btn-primary">Simpan Perubahan</button>
         </div>
+        <button type="button" id="tombol-hapus" onclick="hapusProduk()" class="mt-3 w-full text-sm font-semibold text-brand hover:underline">Hapus produk ini</button>
     </form>
 </div>
+
+{{-- Form terpisah untuk hapus (form tidak boleh bersarang di dalam panel) --}}
+<form id="form-hapus" method="POST" class="hidden">
+    @csrf
+    @method('DELETE')
+</form>
 
 <script>
     const PRODUK = @json($produk);
@@ -140,8 +180,59 @@
     const URL_STORE = @json(route('admin.produk.store'));
     const URL_UPDATE = @json(route('admin.produk.update', '__ID__'));
     const URL_BEST = @json(route('admin.produk.best', '__ID__'));
+    const URL_DESTROY = @json(route('admin.produk.destroy', '__ID__'));
+    const MAKS_FOTO = @json($maksFoto);
     let idEdit = null;
+    let nomorBaris = 0;
     const form = document.getElementById('panel');
+
+    // ---------- Warna & spesifikasi (baris dinamis) ----------
+    function tambahBaris(jenis, data = {}) {
+        const n = nomorBaris++;
+        const baris = document.createElement('div');
+        baris.className = 'flex items-center gap-2';
+        baris.innerHTML = jenis === 'warna'
+            ? `<input type="color" name="warna[${n}][kode]" value="${esc(data.kode ?? '#1f1f1f')}" class="h-10 w-12 shrink-0 cursor-pointer rounded border border-line">
+               <input name="warna[${n}][nama]" value="${esc(data.nama ?? '')}" maxlength="30" placeholder="Nama warna, mis. Hitam" class="input">`
+            : `<input name="spesifikasi[${n}][label]" value="${esc(data.label ?? '')}" maxlength="50" placeholder="Label, mis. Merek" class="input">
+               <input name="spesifikasi[${n}][nilai]" value="${esc(data.nilai ?? '')}" maxlength="200" placeholder="Nilai" class="input">`;
+        const hapus = document.createElement('button');
+        hapus.type = 'button';
+        hapus.className = 'grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-line text-gray-500 hover:border-brand hover:text-brand';
+        hapus.setAttribute('aria-label', 'Hapus baris');
+        hapus.textContent = '✕';
+        hapus.onclick = () => baris.remove();
+        baris.append(hapus);
+        document.getElementById('daftar-' + jenis).append(baris);
+    }
+
+    function isiDetail(warna, spesifikasi) {
+        document.getElementById('daftar-warna').innerHTML = '';
+        document.getElementById('daftar-spesifikasi').innerHTML = '';
+        (warna ?? []).forEach(w => tambahBaris('warna', w));
+        (spesifikasi ?? []).forEach(([label, nilai]) => tambahBaris('spesifikasi', { label, nilai }));
+    }
+
+    // ---------- Foto tambahan: centang untuk menghapus ----------
+    function renderFotoTambahan(p, dihapus = []) {
+        const foto = p?.foto_tambahan ?? [];
+        document.getElementById('foto-tambahan').innerHTML = foto.map(f => `
+            <label class="relative block cursor-pointer overflow-hidden rounded-lg border border-line" title="Centang untuk menghapus">
+                <img src="${ASSET}${esc(f.path)}" class="h-20 w-full object-cover" alt="">
+                <span class="absolute inset-x-0 bottom-0 flex items-center gap-1 bg-white/90 px-1.5 py-0.5 text-[11px] font-semibold text-brand">
+                    <input type="checkbox" name="hapus_foto[]" value="${f.id}" ${dihapus.includes(String(f.id)) ? 'checked' : ''} class="accent-brand"> hapus
+                </span>
+            </label>`).join('');
+        document.getElementById('input-foto-tambahan').value = '';
+    }
+
+    function hapusProduk() {
+        const p = PRODUK.find(x => x.id === idEdit);
+        if (!p || !confirm(`Hapus produk "${p.nama}"? Produk juga hilang dari keranjang pelanggan. Nota lama tetap utuh.`)) return;
+        const f = document.getElementById('form-hapus');
+        f.action = URL_DESTROY.replace('__ID__', p.id);
+        f.submit();
+    }
 
     // Teks dari database di-escape sebelum dimasukkan ke HTML
     function esc(teks) {
@@ -223,6 +314,7 @@
         document.getElementById('input-id').value = id;
         document.getElementById('judul-panel').textContent = 'Edit Produk';
         document.getElementById('tombol-simpan').textContent = 'Simpan Perubahan';
+        document.getElementById('tombol-hapus').style.display = '';
     }
 
     function modeTambah() {
@@ -232,6 +324,7 @@
         document.getElementById('input-id').value = '';
         document.getElementById('judul-panel').textContent = 'Tambah Produk';
         document.getElementById('tombol-simpan').textContent = 'Simpan Produk';
+        document.getElementById('tombol-hapus').style.display = 'none';
     }
 
     function editProduk(id) {
@@ -244,8 +337,11 @@
         form.stok.value = p.stok;
         form.category_id.value = p.category_id;
         form.deskripsi.value = p.deskripsi;
+        form.satuan.value = p.satuan;
         form.best.checked = p.best;
         setFoto(p.gambar ? ASSET + p.gambar : null);
+        isiDetail(p.warna, p.spesifikasi);
+        renderFotoTambahan(p);
         form.style.display = '';
         renderTabel();
     }
@@ -254,6 +350,8 @@
         modeTambah();
         form.reset();
         setFoto(null);
+        isiDetail([], []);
+        renderFotoTambahan(null);
         form.style.display = '';
         form.nama.focus();
         renderTabel();
@@ -296,9 +394,15 @@
         form.stok.value = @json(old('stok', ''));
         form.category_id.value = @json(old('category_id', ''));
         form.deskripsi.value = @json(old('deskripsi', ''));
+        form.satuan.value = @json(old('satuan', ''));
         form.best.checked = @json((bool) old('best'));
         const lama = PRODUK.find(x => x.id === idEdit);
         setFoto(lama && lama.gambar ? ASSET + lama.gambar : null);
+        isiDetail(
+            {{ Js::from(array_values((array) old('warna', []))) }},
+            {{ Js::from(collect((array) old('spesifikasi', []))->map(fn ($s) => [$s['label'] ?? '', $s['nilai'] ?? ''])->values()) }}
+        );
+        renderFotoTambahan(lama, {{ Js::from(array_map('strval', (array) old('hapus_foto', []))) }});
         renderTabel();
     @elseif (session('edit'))
         editProduk(@json(session('edit')));

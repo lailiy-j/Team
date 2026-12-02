@@ -65,7 +65,9 @@ class TarifDanVerifikasiTest extends TestCase
 
     public function test_menu_tarif_ada_di_sidebar(): void
     {
-        $this->actingAs($this->admin())->get('/admin')->assertSee('Tarif Cetak')->assertSee(route('admin.tarif'), false);
+        $this->actingAs($this->admin())->get('/admin')
+            ->assertSee('Tarif &amp; QRIS', false)->assertSee(route('admin.tarif'), false)
+            ->assertSee(route('admin.kategori'), false);
     }
 
     // ================= LABEL VERIFIKASI EMAIL =================

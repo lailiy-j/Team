@@ -80,7 +80,11 @@ Hasilnya: 6 kategori, 11 produk contoh, tarif cetak, dan akun admin lokal
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Akun admin (`php artisan db:seed --class=AdminSeeder`) | Wajib untuk Supabase / server publik |
 | `EMAIL_DNS_CHECK` | Tolak email berdomain palsu saat daftar | Set `false` kalau sedang offline |
 
-Gambar QRIS toko disimpan di **`public/images/qris-toko.png`** (selama belum ada, checkout menampilkan QR contoh).
+Gambar QRIS toko diunggah admin di **Admin → Tarif & QRIS** (cadangan: file `public/images/qris-toko.png`;
+selama keduanya belum ada, checkout menampilkan QR contoh). Butuh `php artisan storage:link`.
+
+Email status pesanan (diverifikasi / ditolak / siap diambil) dikirim lewat `MAIL_*` yang sama, dan bisa dimatikan
+pelanggan di Pengaturan Akun.
 
 > 🔒 `.env` berisi password database, Gmail, dan API key. **Jangan pernah di-commit atau dikirim ke grup.**
 > Sebelum `git push`, cek `git status` — `.env` tidak boleh ada di daftar.
@@ -93,6 +97,7 @@ Gambar QRIS toko disimpan di **`public/images/qris-toko.png`** (selama belum ada
 | `/layanan-cetak` · `/tanya-ai` (chatbot) | `/admin` Dashboard + Cek Order ID (pick-up) |
 | `/keranjang` → `/checkout` → `/nota/{id}` | `/admin/pesanan` Verifikasi QRIS & terbitkan Order ID |
 | `/register` · `/login` · `/lupa-password` | `/admin/pesanan-cetak` Antrian cetak (kanban) |
+| | `/admin/rekap?bulan=2026-11` Unduh rekap bulanan Excel (tombol di Dashboard) |
 | `/akun` Riwayat pesanan & pengaturan akun | `/admin/produk` Katalog produk · `/admin/tarif-cetak` |
 
 **Alur pesanan:** keranjang → checkout (unggah bukti QRIS) → *Menunggu Verifikasi* → admin verifikasi →

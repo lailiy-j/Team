@@ -25,6 +25,26 @@
 @section('content')
 <div class="space-y-6">
 
+    {{-- ================= REKAP BULANAN (EXCEL) ================= --}}
+    <form method="GET" action="{{ route('admin.rekap') }}" class="card flex flex-wrap items-end justify-between gap-4 p-5">
+        <div>
+            <h2 class="heading text-lg">Rekap bulanan</h2>
+            <p class="text-sm text-gray-500">Unduh rekap pesanan, pendapatan, produk terjual, dan cetak dalam satu file Excel.</p>
+            @error('bulan')
+                <p class="mt-1 text-sm text-brand">{{ $message }}</p>
+            @enderror
+        </div>
+        <div class="flex flex-wrap items-end gap-3">
+            <div>
+                <label class="label text-xs" for="bulan-rekap">Bulan</label>
+                <input type="month" id="bulan-rekap" name="bulan" class="input"
+                       value="{{ now(\App\Services\RekapBulanan::ZONA)->format('Y-m') }}"
+                       max="{{ now(\App\Services\RekapBulanan::ZONA)->format('Y-m') }}" required>
+            </div>
+            <button type="submit" class="btn-primary">⬇ Unduh Excel</button>
+        </div>
+    </form>
+
     {{-- ================= STATISTIK ================= --}}
     <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         @foreach ($statistik as $s)

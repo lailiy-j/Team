@@ -6,6 +6,7 @@ use App\Models\CartItem;
 use App\Models\Order;
 use App\Models\PrintJob;
 use App\Models\Product;
+use App\Models\Setting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -39,7 +40,7 @@ class CheckoutController extends Controller
             'rincian'  => $rincian,
             'total'    => array_sum(array_column($rincian, 'harga')),
             'pemesan'  => ['nama' => $user->name, 'whatsapp' => $user->whatsapp],
-            'qrisToko' => file_exists(public_path('images/qris-toko.png')) ? 'images/qris-toko.png' : null,
+            'qrisToko' => Setting::qrisToko(),
         ]);
     }
 
@@ -82,6 +83,16 @@ class CheckoutController extends Controller
                     if ($item->qty > $p->stok) {
                         throw ValidationException::withMessages([
                             'keranjang' => 'Stok ' . $p->nama . ' tinggal ' . $p->stok . '. Ubah jumlah di keranjang.',
+                        ]);
+                    }
+
+                    // Pilihan warna bisa diubah admin setelah produk masuk keranjang
+                    $pilihanWarna = collect($p->warna ?? [])->pluck('nama');
+                    if ($pilihanWarna->isEmpty()) {
+                        $item->warna = null; // produk tidak lagi punya varian warna
+                    } elseif (! $pilihanWarna->contains($item->warna)) {
+                        throw ValidationException::withMessages([
+                            'keranjang' => 'Warna ' . ($item->warna ?: '-') . ' untuk ' . $p->nama . ' sudah tidak tersedia. Hapus dari keranjang lalu pilih warna lain.',
                         ]);
                     }
                 }
@@ -149,5 +160,50 @@ class CheckoutController extends Controller
         }
 
         return redirect()->route('nota', $order)->with('success', 'Bukti pembayaran terkirim');
+    }
+
+    /**
+     * Pesanan ditolak → pelanggan mengunggah ulang bukti pembayaran.
+     * Isi pesanan (produk & file cetak) tetap, status kembali "Menunggu Verifikasi".
+     */
+    public function unggahUlang(Request $request, Order $order)
+    {
+        // Pesanan orang lain dianggap tidak ada
+        abort_unless($order->user_id === $request->user()->id, 404);
+
+        $request->validate([
+            'bukti' => ['required', 'image', 'max:5120'], // 5 MB
+        ], [
+            'bukti.required' => 'Unggah bukti pembayaran QRIS.',
+            'bukti.image'    => 'Bukti pembayaran harus berupa gambar (JPG/PNG).',
+            'bukti.max'      => 'Ukuran bukti pembayaran maksimal 5 MB.',
+        ]);
+
+        $buktiBaru = $request->file('bukti')->store('bukti', 'local');
+
+        $buktiLama = DB::transaction(function () use ($order, $buktiBaru) {
+            $order = Order::whereKey($order->id)->lockForUpdate()->first();
+            if ($order->status !== Order::DITOLAK) {
+                return null;
+            }
+
+            $lama = $order->bukti_path;
+            $order->bukti_path = $buktiBaru;
+            $order->status = Order::MENUNGGU;
+            $order->alasan_tolak = null;
+            $order->save();
+
+            return $lama;
+        });
+
+        if ($buktiLama === null) {
+            Storage::disk('local')->delete($buktiBaru);
+
+            return redirect()->route('nota', $order)->with('error', 'Bukti hanya bisa diunggah ulang untuk pesanan yang ditolak.');
+        }
+
+        Storage::disk('local')->delete($buktiLama);
+
+        return redirect()->route('nota', $order)->with('success', 'Bukti pembayaran baru terkirim');
     }
 }

@@ -251,8 +251,8 @@
             <h2 class="heading text-xl">Notifikasi</h2>
             <label class="mt-4 flex cursor-pointer items-center justify-between gap-4">
                 <span>
-                    <span class="block font-semibold">WhatsApp saat pesanan siap diambil</span>
-                    <span class="text-sm text-gray-500">Kami kirim pesan begitu status berubah menjadi Siap Diambil.</span>
+                    <span class="block font-semibold">Email saat status pesanan berubah</span>
+                    <span class="text-sm text-gray-500">Kami kirim email saat pembayaran diverifikasi atau ditolak, dan saat pesanan siap diambil.</span>
                 </span>
                 <span class="relative inline-flex shrink-0 items-center">
                     <input type="checkbox" name="notif_wa" value="1" class="peer sr-only" @checked($user['notif_wa']) onchange="this.form.submit()">

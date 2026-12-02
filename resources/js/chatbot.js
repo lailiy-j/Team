@@ -102,8 +102,11 @@ function userBubble(text) {
     scrollDown();
 }
 
-/** reply = { reply|text, products, quick_replies, form, action } */
-function botBubble(reply) {
+/**
+ * reply = { reply|text, products, quick_replies, form, action, attachment_actions }
+ * file  = berkas 📎 yang sedang dibahas (untuk tombol Cetak / Cari barang)
+ */
+function botBubble(reply, file = null) {
     const row = el('div', 'flex gap-3');
     row.append(el('span', 'avatar-ai', 'AI'));
 
@@ -111,6 +114,7 @@ function botBubble(reply) {
     col.append(el('p', 'bubble-ai whitespace-pre-line', reply.reply ?? reply.text ?? ''));
 
     if (reply.products?.length) col.append(productRow(reply.products));
+    if (file && reply.attachment_actions?.length) col.append(attachmentButtons(reply.attachment_actions, file));
     if (reply.form?.type === 'print') col.append(printForm(reply.form));
     if (reply.action?.url) {
         const a = el('a', 'btn-primary w-fit px-4 py-2 text-sm', reply.action.label);
@@ -395,7 +399,69 @@ form.addEventListener('submit', (e) => {
     send(text);
 });
 
-attach.addEventListener('change', () => {
+/* =====================================================================
+ |  Lampiran 📎: pilih Cetak atau Cari barang dari dokumen
+ * ===================================================================== */
+
+const MAX_MB = 20;
+const ekstensi = (file) => (file.name.split('.').pop() || '').toLowerCase();
+
+/** Tombol pilihan untuk berkas yang dilampirkan. actions: ['print', 'search'] */
+function attachmentButtons(actions, file) {
+    const wrap = el('div', 'flex flex-wrap gap-2');
+    const tombol = {
+        print:  ['🖨️ Cetak berkas ini', () => printFile(file)],
+        search: ['🔍 Cari barang dari dokumen ini', () => searchFile(file)],
+    };
+
+    actions.filter((a) => tombol[a]).forEach((a) => {
+        const [label, aksi] = tombol[a];
+        const b = el('button', 'chip', label);
+        b.type = 'button';
+        b.onclick = () => {
+            if (busy) return;
+            wrap.querySelectorAll('button').forEach((x) => (x.disabled = true, x.classList.add('opacity-50')));
+            aksi();
+        };
+        wrap.append(b);
+    });
+
+    return wrap;
+}
+
+function printFile(file) {
+    pendingFile = file;   // otomatis dipasang di formulir cetak berikutnya
+    send('Saya mau cetak dokumen');
+}
+
+async function searchFile(file) {
+    if (busy) return;
+    if (file.size > MAX_MB * 1024 * 1024) return botBubble({ reply: `Ukuran berkas maksimal ${MAX_MB} MB.` });
+
+    removeQuickReplies();
+    userBubble('🔍 Cari barang dari ' + file.name);
+    setBusy(true);
+    const stop = typing();
+
+    const body = new FormData();
+    body.append('aksi', 'cari');
+    body.append('dokumen', file);
+    const { ok, status, data } = await api(URLS.lampiran, { method: 'POST', body, json: false }).catch(() => ({ ok: false, status: 0 }));
+
+    stop();
+    setBusy(false);
+
+    if (ok && data?.reply) {
+        botBubble(data.reply, file);
+        refreshHistory();
+    } else if (status === 422 && data?.errors) {
+        botBubble({ reply: Object.values(data.errors).flat()[0] });
+    } else {
+        botBubble({ reply: errorText(status) });
+    }
+}
+
+attach.addEventListener('change', async () => {
     const doc = attach.files[0];
     attach.value = '';
     if (!doc) return;
@@ -412,8 +478,29 @@ attach.addEventListener('change', () => {
         return;
     }
 
-    pendingFile = doc;
-    send('Saya mau cetak dokumen');
+    if (busy) return;
+    removeQuickReplies();
+    userBubble('📎 ' + doc.name);
+    setBusy(true);
+    const stop = typing();
+
+    // Hanya nama & jenis berkas yang dikirim di sini; isinya baru diunggah kalau pelanggan memilih
+    const { ok, status, data } = await api(URLS.lampiran, {
+        method: 'POST',
+        body: { aksi: 'pilih', nama: doc.name, ekstensi: ekstensi(doc) },
+    }).catch(() => ({ ok: false, status: 0 }));
+
+    stop();
+    setBusy(false);
+
+    if (ok && data?.reply) {
+        botBubble(data.reply, doc);
+        refreshHistory();
+    } else if (status === 422) {
+        botBubble({ reply: 'Berkas harus PDF, DOCX, JPG, atau PNG.' });
+    } else {
+        botBubble({ reply: errorText(status) });
+    }
 });
 
 /* =====================================================================

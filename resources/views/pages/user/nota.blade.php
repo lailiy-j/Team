@@ -25,7 +25,23 @@
             <span class="mx-auto grid h-14 w-14 place-items-center rounded-full bg-brand text-2xl text-white">✕</span>
             <h1 class="heading mt-4 text-3xl">Pembayaran ditolak</h1>
             <p class="mt-2 text-sm text-gray-600">Alasan: <b>{{ $nota['alasan'] }}</b></p>
-            <p class="mt-1 text-sm text-gray-600">Silakan hubungi toko atau buat pesanan baru dengan bukti pembayaran yang benar.</p>
+            <p class="mt-1 text-sm text-gray-600">Unggah ulang bukti pembayaran yang benar. Isi pesananmu tetap tersimpan.</p>
+
+            @if ($nota['bisa_unggah_ulang'])
+            <form method="POST" action="{{ route('nota.unggah-ulang', $nota['id']) }}" enctype="multipart/form-data"
+                  class="mx-auto mt-5 max-w-md rounded-xl border border-line bg-white p-4 text-left"
+                  onsubmit="const b = this.querySelector('[type=submit]'); b.disabled = true; b.textContent = 'Mengirim...';">
+                @csrf
+                <label class="label text-xs" for="bukti">Bukti pembayaran baru <span class="text-brand">*</span></label>
+                <input type="file" name="bukti" id="bukti" accept="image/*" required
+                       class="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-cream-dark file:px-4 file:py-2 file:font-semibold">
+                @error('bukti')
+                    <p class="mt-2 text-xs text-brand">{{ $message }}</p>
+                @enderror
+                <p class="mt-2 text-xs text-gray-500">Gambar JPG/PNG, maks. 5 MB · bayar tepat Rp{{ number_format($nota['total'], 0, ',', '.') }}</p>
+                <button type="submit" class="btn-primary mt-4 w-full">Kirim Ulang Bukti</button>
+            </form>
+            @endif
         @elseif ($menunggu)
             <span class="mx-auto grid h-14 w-14 place-items-center rounded-full bg-amber-400 text-2xl text-white">⏳</span>
             <h1 class="heading mt-4 text-3xl">Bukti pembayaran terkirim!</h1>
@@ -124,7 +140,7 @@
         @if ($menunggu || $ditolak)
             <a href="{{ route('beranda') }}" class="btn-primary">Belanja Lagi</a>
         @else
-            <button type="button" onclick="window.print()" class="btn-primary">Unduh Nota (PDF)</button>
+            <a href="{{ route('nota.pdf', $nota['id']) }}" class="btn-primary">Unduh Nota (PDF)</a>
         @endif
         <a href="{{ route('akun') }}" class="btn-outline">Pantau Status Pesanan</a>
     </div>

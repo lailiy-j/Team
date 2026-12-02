@@ -144,6 +144,6 @@ class AccountController extends Controller
         $request->user()->update(['notif_wa' => $request->boolean('notif_wa')]);
 
         return redirect()->to(route('akun') . '#pengaturan')
-            ->with('success', $request->boolean('notif_wa') ? 'Notifikasi WhatsApp aktif' : 'Notifikasi WhatsApp nonaktif');
+            ->with('success', $request->boolean('notif_wa') ? 'Notifikasi email aktif' : 'Notifikasi email nonaktif');
     }
 }

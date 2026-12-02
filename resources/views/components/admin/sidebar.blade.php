@@ -11,7 +11,9 @@
          'icon' => '<path d="M6 9V2h12v7"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v8H6z"/>'],
         ['label' => 'Katalog Produk', 'route' => 'admin.produk',    'badge' => null,
          'icon' => '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>'],
-        ['label' => 'Tarif Cetak',    'route' => 'admin.tarif',     'badge' => null,
+        ['label' => 'Kategori',       'route' => 'admin.kategori',  'badge' => null,
+         'icon' => '<path d="M4 6h16M4 12h16M4 18h10"/>'],
+        ['label' => 'Tarif & QRIS',  'route' => 'admin.tarif',    'badge' => null,
          'icon' => '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>'],
     ];
 @endphp

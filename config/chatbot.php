@@ -16,7 +16,7 @@ return [
         // Endpoint format OpenAI "chat completions" (Groq, OpenAI, Gemini, OpenRouter, dll.)
         'url'         => env('LLM_API_URL', 'https://api.groq.com/openai/v1/chat/completions'),
         'key'         => env('LLM_API_KEY'),
-        'model'       => env('LLM_MODEL', 'llama-3.3-70b-versatile'),
+        'model'       => env('LLM_MODEL', 'openai/gpt-oss-120b'),
         'timeout'     => (int) env('LLM_TIMEOUT', 10),   // detik (NFR-20)
         'temperature' => 0.3,                            // SDD: temperature rendah
         'max_tokens'  => 350,
@@ -86,10 +86,16 @@ return [
         'BEST_SELLER'  => 'Ini :count produk{kategori} terlaris di Abadi Makmur:',
         'EMPTY'        => 'Maaf, belum ada produk{kategori} yang tersedia saat ini. Coba kategori lain ya.',
         'ORDER_HELP'   => "Cara pesan di Abadi Makmur:\n1. Pilih produk lalu klik \"+ Keranjang\".\n2. Buka Keranjang → Checkout.\n3. Scan QRIS toko, bayar sesuai total, lalu unggah bukti pembayaran.\n4. Setelah admin memverifikasi, kamu dapat Order ID.\n5. Tunjukkan Order ID saat mengambil pesanan di toko (pick-up, tanpa ongkir).",
-        'GREETING'     => 'Halo! Aku asisten Abadi Makmur 👋 Mau dibantu cari produk sesuai budget, lihat yang terlaris, atau kirim dokumen untuk dicetak?',
+        'GREETING'     => 'Halo! Aku asisten Abadi Makmur 👋 Mau dibantu cari produk sesuai budget, lihat yang terlaris, atau kirim dokumen lewat 📎 untuk dicetak atau dicarikan barangnya (mis. daftar belanja)?',
         'PRINT_START'  => 'Siap! Isi form cetak berikut ya. Hasil cetak bisa diambil di toko setelah pembayaran terverifikasi.',
         'PRINT_LOGIN'  => 'Untuk mengajukan cetak dokumen, kamu perlu masuk (login) dulu ya.',
         'PRINT_DONE'   => 'Pengajuan cetak sudah masuk keranjang:estimasi. Lanjut bayar sekarang?',
+        // Lampiran dokumen/gambar (📎): pilihan cetak atau cari barang + batasan layanan
+        'ATTACH_CHOICE'     => 'Berkas :nama sudah aku terima. Mau diapakan?',
+        'ATTACH_IMAGE_ONLY' => "Berkas gambar :nama sudah aku terima.\nUntuk gambar/foto, aku hanya bisa membantu MENCETAK. Aku belum bisa mengenali barang di dalam foto, jadi kalau mau cari barang, ketik namanya ya (mis. \"pulpen gel\").",
+        'ATTACH_FOUND'      => 'Dari dokumen :nama, aku menemukan :count barang yang ada di katalog kami:',
+        'ATTACH_NOT_FOUND'  => "Aku sudah membaca :nama, tapi tidak menemukan nama barang dari katalog kami di dalamnya.\nPencarian ini mencocokkan teks di dokumen (mis. daftar belanja) dengan nama produk. Coba ketik nama barangnya, atau cetak saja dokumennya.",
+        'ATTACH_NO_TEXT'    => "Aku tidak bisa membaca teks dari :nama (mungkin hasil scan/foto atau dokumennya terkunci), jadi barangnya belum bisa aku cari.\nDokumen ini tetap bisa dicetak, atau ketik nama barang yang kamu cari ya.",
         'FALLBACK'     => 'Maaf, aku belum bisa menjawab itu 🙏 Aku bisa bantu soal produk, pemesanan, pembayaran QRIS, dan layanan cetak. Pilih salah satu menu di bawah ya.',
     ],
 
@@ -99,6 +105,7 @@ return [
         'EXPENSIVE'   => 'Premium',
         'BEST_SELLER' => 'Best Seller',
         'LLM'         => 'Rekomendasi',
+        'DOCUMENT'    => 'Dari dokumen',
     ],
 
     /* ---------------- Quick reply (SRS: Murah, Mahal, Best Seller, Layanan Cetak) ---------------- */

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AuthController as AdminAuthController;
+use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
@@ -30,6 +31,9 @@ Route::get('/katalog', [ProductController::class, 'index'])->name('katalog');
 Route::get('/katalog/{slug}', [ProductController::class, 'show'])->name('produk.detail');
 Route::get('/stok', [ProductController::class, 'stok'])->middleware('throttle:120,1')->name('stok'); // stok live
 Route::get('/layanan-cetak', [PrintController::class, 'create'])->name('cetak');
+Route::post('/layanan-cetak/hitung-halaman', [PrintController::class, 'hitungHalaman'])
+    ->middleware('throttle:20,1')
+    ->name('cetak.hitung-halaman');
 Route::view('/tanya-ai', 'pages.user.chatbot')->name('chatbot');
 
 // Alur belanja (wajib login; checkout wajib email terverifikasi)
@@ -48,6 +52,10 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/nota/{order}', [NotaController::class, 'show'])->name('nota');
     Route::get('/nota/{order}/bukti', [NotaController::class, 'bukti'])->name('nota.bukti');
+    Route::get('/nota/{order}/pdf', [NotaController::class, 'pdf'])->middleware('throttle:20,1')->name('nota.pdf');
+    Route::post('/nota/{order}/bukti', [CheckoutController::class, 'unggahUlang'])
+        ->middleware('throttle:10,1')
+        ->name('nota.unggah-ulang');
 });
 
 // Akun (wajib login)
@@ -91,6 +99,7 @@ Route::prefix('chatbot')->name('chatbot.')->group(function () {
     Route::get('/history', [ChatbotController::class, 'history'])->name('history');
     Route::post('/message', [ChatbotController::class, 'send'])->middleware('throttle:20,1')->name('message');
     Route::post('/reset', [ChatbotController::class, 'reset'])->middleware('throttle:10,1')->name('reset');
+    Route::post('/lampiran', [ChatbotController::class, 'attachment'])->middleware('throttle:10,1')->name('lampiran');
     Route::post('/sessions/{token}/open', [ChatbotController::class, 'open'])
         ->middleware(['auth', 'throttle:20,1'])
         ->whereUuid('token')
@@ -118,6 +127,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
         Route::get('/cek-order/{kode}', [AdminDashboardController::class, 'cekOrder'])->name('cek-order');
         Route::get('/live', [AdminDashboardController::class, 'live'])->name('live');
+        Route::get('/rekap', [AdminDashboardController::class, 'rekap'])->middleware('throttle:10,1')->name('rekap');
         Route::get('/pesanan', [AdminOrderController::class, 'index'])->name('pesanan');
         Route::get('/pesanan/terbaru', [AdminOrderController::class, 'terbaru'])->name('pesanan.terbaru');
         Route::post('/pesanan/{order}/verifikasi', [AdminOrderController::class, 'verifikasi'])->name('pesanan.verifikasi');
@@ -130,8 +140,14 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/produk', [AdminProductController::class, 'index'])->name('produk');
         Route::post('/produk', [AdminProductController::class, 'store'])->name('produk.store');
         Route::put('/produk/{product}', [AdminProductController::class, 'update'])->name('produk.update');
+        Route::delete('/produk/{product}', [AdminProductController::class, 'destroy'])->name('produk.destroy');
+        Route::get('/kategori', [AdminCategoryController::class, 'index'])->name('kategori');
+        Route::post('/kategori', [AdminCategoryController::class, 'store'])->name('kategori.store');
+        Route::put('/kategori/{category}', [AdminCategoryController::class, 'update'])->name('kategori.update');
+        Route::delete('/kategori/{category}', [AdminCategoryController::class, 'destroy'])->name('kategori.destroy');
         Route::get('/tarif-cetak', [AdminPrintRateController::class, 'edit'])->name('tarif');
         Route::put('/tarif-cetak', [AdminPrintRateController::class, 'update'])->name('tarif.update');
+        Route::post('/qris', [AdminPrintRateController::class, 'updateQris'])->name('qris.update');
         Route::patch('/produk/{product}/best', [AdminProductController::class, 'toggleBest'])->name('produk.best');
     });
 });

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Services\RekapBulanan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -103,6 +104,28 @@ class DashboardController extends Controller
             'waktu'     => $o->created_at->isToday() ? $o->created_at->format('H:i')
                 : ($o->created_at->isYesterday() ? 'Kemarin' : $o->created_at->locale('id')->isoFormat('D MMM')),
         ])->all();
+    }
+
+    /**
+     * Unduh rekap 1 bulan ke Excel. GET /admin/rekap?bulan=2026-11 (default: bulan ini).
+     */
+    public function rekap(Request $request, RekapBulanan $rekap)
+    {
+        $request->validate([
+            'bulan' => ['nullable', 'date_format:Y-m', 'before_or_equal:' . now(RekapBulanan::ZONA)->format('Y-m')],
+        ], [
+            'bulan.date_format'     => 'Pilih bulan rekap yang valid.',
+            'bulan.before_or_equal' => 'Bulan rekap tidak boleh melewati bulan ini.',
+        ]);
+
+        [$tahun, $bulan] = array_map('intval', explode('-', $request->input('bulan') ?: now(RekapBulanan::ZONA)->format('Y-m')));
+
+        $path = tempnam(sys_get_temp_dir(), 'rekap');
+        $rekap->tulis($tahun, $bulan, $path);
+
+        return response()->download($path, $rekap->namaFile($tahun, $bulan), [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ])->deleteFileAfterSend();
     }
 
     /**

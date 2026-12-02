@@ -70,7 +70,8 @@
                     @endif
                 </div>
 
-                <div class="min-w-56 flex-1">
+                {{-- basis-48: turun ke bawah QRIS di HP; min-w-0: tidak memaksa lebar di HP kecil (320px) --}}
+                <div class="min-w-0 flex-1 basis-48">
                     <p class="text-xs font-bold tracking-wide text-gray-600">QRIS TOKO ABADI MAKMUR</p>
                     <p class="mt-1 font-heading text-3xl font-bold text-brand">Rp{{ number_format($total, 0, ',', '.') }}</p>
                     <p class="mt-1 text-xs text-gray-500">Bayar <b>tepat sesuai nominal</b> agar mudah dicocokkan admin.</p>

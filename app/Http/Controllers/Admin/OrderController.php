@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\PrintJob;
 use App\Models\Product;
+use App\Notifications\StatusPesanan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -15,21 +16,58 @@ use Illuminate\Validation\Rule;
 
 class OrderController extends Controller
 {
+    public const PER_HALAMAN = 20;
+
     /**
-     * Kelola pesanan: daftar + detail (difilter tab/cari di browser).
+     * Kelola pesanan: tab status + cari (Order ID / nama / WhatsApp) + pagination, semua di server.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $pesanan = Order::with(['items', 'printJobs', 'user'])
+        $filter = $request->validate([
+            'status' => ['nullable', Rule::in(array_keys(Order::LABEL))],
+            'cari'   => ['nullable', 'string', 'max:100'],
+        ]);
+        $status = $filter['status'] ?? null;
+        $cari = trim($filter['cari'] ?? '');
+
+        $halaman = $this->query($cari)
+            ->with(['items', 'printJobs', 'user'])
+            ->when($status, fn ($q) => $q->where('status', $status))
             ->latest('id')
-            ->take(200)
-            ->get()
-            ->map(fn (Order $o) => $this->toArray($o));
+            ->paginate(self::PER_HALAMAN)
+            ->withQueryString();
 
         return view('pages.admin.pesanan', [
-            'pesanan' => $pesanan,
-            'tab'     => ['Semua', 'Menunggu Verifikasi', 'Diproses', 'Siap Diambil', 'Selesai', 'Ditolak'],
+            'pesanan'   => $halaman->getCollection()->map(fn (Order $o) => $this->toArray($o))->values(),
+            'halaman'   => $halaman,
+            'tab'       => ['' => 'Semua'] + Order::LABEL,
+            'jumlah'    => $this->jumlahPerStatus($cari),
+            'tabAktif'  => $status ?? '',
+            'cari'      => $cari,
         ]);
+    }
+
+    /**
+     * Pencarian: Order ID, nama pemesan, atau nomor WhatsApp.
+     */
+    private function query(string $cari)
+    {
+        return Order::query()->when($cari !== '', fn ($q) => $q->where(fn ($w) => $w
+            ->whereLike('kode', '%' . $cari . '%')
+            ->orWhereLike('nama', '%' . $cari . '%')
+            ->orWhereLike('whatsapp', '%' . $cari . '%')));
+    }
+
+    /**
+     * Angka di tab: jumlah pesanan per status (+ '' = semua).
+     *
+     * @return array<string, int>
+     */
+    private function jumlahPerStatus(string $cari = ''): array
+    {
+        $per = $this->query($cari)->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
+
+        return ['' => (int) $per->sum()] + collect(Order::LABEL)->map(fn ($l, $kode) => (int) ($per[$kode] ?? 0))->all();
     }
 
     /**
@@ -38,7 +76,10 @@ class OrderController extends Controller
      */
     public function terbaru(Request $request)
     {
-        $request->validate(['sejak' => ['required', 'date']]);
+        $request->validate([
+            'sejak' => ['required', 'date'],
+            'cari'  => ['nullable', 'string', 'max:100'],
+        ]);
 
         $sekarang = now();
         $pesanan = Order::with(['items', 'printJobs', 'user'])
@@ -51,6 +92,7 @@ class OrderController extends Controller
         return response()->json([
             'pesanan' => $pesanan,
             'sejak'   => $sekarang->toIso8601String(),
+            'jumlah'  => $this->jumlahPerStatus(trim((string) $request->input('cari'))),
         ])->header('Cache-Control', 'no-store');
     }
 
@@ -99,6 +141,8 @@ class OrderController extends Controller
             return response()->json(['pesan' => $hasil], 422);
         }
 
+        $hasil->kabariPelanggan(StatusPesanan::DIVERIFIKASI);
+
         return response()->json([
             'pesan'   => 'Pembayaran terverifikasi · Order ID ' . $hasil->kode . ' terbit',
             'pesanan' => $this->toArray($hasil->fresh(['items', 'printJobs', 'user'])),
@@ -132,6 +176,7 @@ class OrderController extends Controller
 
         abort_unless($hasil, 422, 'Pesanan ini sudah diproses admin lain.');
         $order = $hasil;
+        $order->kabariPelanggan(StatusPesanan::DITOLAK);
 
         return response()->json([
             'pesan'   => 'Bukti pembayaran ditolak',
@@ -150,9 +195,15 @@ class OrderController extends Controller
             'status' => ['required', Rule::in(Order::STATUS_ADMIN)],
         ]);
 
+        $statusLama = $order->status;
         $order->status = $data['status'];
         $order->selesai_at = $data['status'] === Order::SELESAI ? now() : null;
         $order->save();
+
+        // Email hanya saat maju dari Diproses (bukan saat admin mundur dari Selesai karena salah klik)
+        if ($order->status === Order::SIAP && $statusLama === Order::DIPROSES) {
+            $order->kabariPelanggan(StatusPesanan::SIAP);
+        }
 
         // Pesanan diambil → antrian cetaknya ikut selesai
         if ($order->status === Order::SELESAI) {

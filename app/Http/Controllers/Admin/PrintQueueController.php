@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\PrintJob;
+use App\Notifications\StatusPesanan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -45,6 +46,8 @@ class PrintQueueController extends Controller
             abort_unless(Str::upper(trim((string) $request->input('kode'))) === $order->kode, 422, 'Order ID tidak cocok dengan nota pelanggan.');
         }
 
+        $statusLama = $order->status;
+
         DB::transaction(function () use ($printJob, $order, $tujuan) {
             // status_cetak sengaja tidak ada di $fillable (tidak boleh diisi dari form pelanggan)
             $printJob->status_cetak = $tujuan;
@@ -65,6 +68,10 @@ class PrintQueueController extends Controller
                 $order->printJobs()->update(['status_cetak' => PrintJob::SELESAI]);
             }
         });
+
+        if ($order->status === Order::SIAP && $statusLama === Order::DIPROSES) {
+            $order->kabariPelanggan(StatusPesanan::SIAP);
+        }
 
         $printJob->refresh()->load('order');
 

@@ -14,6 +14,7 @@ enum Intent: string
     case PRINT_FORM = 'PRINT_FORM';
     case ORDER_HELP = 'ORDER_HELP';
     case GREETING = 'GREETING';
+    case DOCUMENT_SEARCH = 'DOCUMENT_SEARCH';   // cari barang dari dokumen yang dilampirkan (📎)
     case UNKNOWN = 'UNKNOWN';
 
     /** Intent yang dijawab dengan daftar produk. */

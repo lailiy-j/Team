@@ -7,6 +7,7 @@
         'history'  => route('chatbot.history'),
         'message'  => route('chatbot.message'),
         'reset'    => route('chatbot.reset'),
+        'lampiran' => route('chatbot.lampiran'),
         'open'     => url('/chatbot/sessions/__TOKEN__/open'),
         'cart_add' => url(config('chatbot.urls.cart_add')),
         'login'    => url(config('chatbot.urls.login')),

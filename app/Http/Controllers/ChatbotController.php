@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\ChatSession;
 use App\Services\Chatbot\ChatbotService;
+use App\Services\Chatbot\DocumentSearch;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 /**
  * Endpoint AI Chatbot (SDD M-04, Lampiran Route: POST /chatbot/message, publik, throttle:20,1).
@@ -35,6 +37,43 @@ class ChatbotController extends Controller
         }
 
         $reply = $this->chatbot->handle($session, (string) $data['message'], $request->user() !== null);
+
+        return $this->respond($session, ['reply' => $reply->toArray()]);
+    }
+
+    /**
+     * POST /chatbot/lampiran — berkas dari ikon 📎.
+     *  aksi=pilih : tawarkan pilihan (cetak / cari barang) — hanya nama & jenis berkas yang dikirim
+     *  aksi=cari  : baca teks dokumen lalu cari barang di katalog (berkas tidak disimpan)
+     */
+    public function attachment(Request $request, DocumentSearch $search): JsonResponse
+    {
+        $jenis = ['pdf', 'docx', 'jpg', 'jpeg', 'png'];
+        $data = $request->validate([
+            'aksi'      => ['required', 'in:pilih,cari'],
+            'nama'      => ['required_if:aksi,pilih', 'nullable', 'string', 'max:150'],
+            'ekstensi'  => ['required_if:aksi,pilih', 'nullable', Rule::in($jenis)],
+            'dokumen'   => ['required_if:aksi,cari', 'nullable', 'file', 'mimes:' . implode(',', $jenis),
+                'max:' . ((int) config('chatbot.print.max_size_mb', 20) * 1024)],
+        ], [
+            'dokumen.mimes' => 'Berkas harus PDF, DOCX, JPG, atau PNG.',
+            'dokumen.max'   => 'Ukuran berkas maksimal ' . config('chatbot.print.max_size_mb', 20) . ' MB.',
+        ]);
+
+        $session = $this->session($request);
+
+        if ($data['aksi'] === 'pilih') {
+            $reply = $this->chatbot->attachmentChoice($session, basename($data['nama']), strtolower($data['ekstensi']), $search);
+        } else {
+            $file = $request->file('dokumen');
+            $reply = $this->chatbot->searchAttachment(
+                $session,
+                basename($file->getClientOriginalName()),
+                $file->getRealPath(),
+                strtolower($file->getClientOriginalExtension()),
+                $search,
+            );
+        }
 
         return $this->respond($session, ['reply' => $reply->toArray()]);
     }

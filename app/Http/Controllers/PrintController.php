@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\PrintJob;
 use App\Models\Setting;
+use App\Services\HitungHalamanDokumen;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -27,9 +28,29 @@ class PrintController extends Controller
     }
 
     /**
+     * Deteksi jumlah halaman saat pelanggan memilih file (dipanggil via fetch dari form cetak).
+     * File tidak disimpan; hanya dibaca lalu dibuang.
+     */
+    public function hitungHalaman(Request $request, HitungHalamanDokumen $penghitung)
+    {
+        $request->validate([
+            'dokumen' => ['required', 'file', 'mimes:pdf,docx,jpg,jpeg,png', 'max:20480'],
+        ], [
+            'dokumen.mimes' => 'File harus PDF, DOCX, JPG, atau PNG.',
+            'dokumen.max'   => 'Ukuran file maksimal 20 MB.',
+        ]);
+
+        $file = $request->file('dokumen');
+
+        return response()->json([
+            'halaman' => $penghitung->hitung($file->getRealPath(), $file->getClientOriginalExtension()),
+        ]);
+    }
+
+    /**
      * Simpan file + detail cetak, masukkan ke keranjang. Harga dihitung di server.
      */
-    public function store(Request $request)
+    public function store(Request $request, HitungHalamanDokumen $penghitung)
     {
         $data = $request->validate([
             'dokumen' => ['required', 'file', 'mimes:pdf,docx,jpg,jpeg,png', 'max:20480'], // 20 MB
@@ -54,6 +75,15 @@ class PrintController extends Controller
         }
 
         $file = $request->file('dokumen');
+
+        // Rentang halaman tidak boleh melebihi isi dokumen — hanya kalau jumlahnya pasti
+        // (PDF terbaca parser / gambar). Metadata DOCX bisa basi, jadi tidak dipakai untuk menolak.
+        $halamanDokumen = $penghitung->hitungPasti($file->getRealPath(), $file->getClientOriginalExtension());
+        if ($halamanDokumen && PrintJob::halamanTerbesar($data['halaman']) > $halamanDokumen) {
+            throw ValidationException::withMessages([
+                'halaman' => 'Dokumen ini hanya ' . $halamanDokumen . ' halaman. Ubah halaman yang dicetak, mis. 1-' . $halamanDokumen . '.',
+            ]);
+        }
 
         $job = new PrintJob([
             'user_id'   => $request->user()->id,

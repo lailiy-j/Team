@@ -151,7 +151,7 @@ Setelah mengubah: `php artisan config:clear` (lokal) atau `php artisan config:ca
 
 | Penyedia | `LLM_API_URL` | `LLM_MODEL` (contoh) |
 |---|---|---|
-| Groq (default) | `https://api.groq.com/openai/v1/chat/completions` | `llama-3.3-70b-versatile` |
+| Groq (default) | `https://api.groq.com/openai/v1/chat/completions` | `openai/gpt-oss-120b` |
 | Google Gemini | `https://generativelanguage.googleapis.com/v1beta/openai/chat/completions` | cek nama model terbaru di dokumentasi Gemini |
 | OpenAI | `https://api.openai.com/v1/chat/completions` | cek dokumentasi OpenAI |
 
@@ -185,3 +185,11 @@ Tambahan (perlu dicatat di revisi SDD):
 2. Kolom **`chat_messages.meta`** (JSON) — menyimpan ID produk supaya kartu produk muncul lagi saat riwayat dibuka (dengan harga terbaru).
 3. Kolom **`products.is_best_seller`** — penanda manual admin (toggle di halaman Admin Katalog Produk), sesuai asumsi SRS "ditandai manual oleh admin selama data transaksi belum tersedia".
 4. Route tambahan: `GET /chatbot/history`, `POST /chatbot/reset`, `POST /chatbot/sessions/{token}/open` (riwayat di sidebar).
+5. Lampiran 📎 (saran dosen) — `POST /chatbot/lampiran`, intent **DOCUMENT_SEARCH**:
+   - **PDF/DOCX** → pilihan *Cetak berkas ini* atau *Cari barang dari dokumen ini*. Pencarian membaca **teks** dokumen
+     (mis. daftar belanja) lalu mencocokkan dengan nama produk & kata kunci kategori (`app/Services/Chatbot/DocumentSearch.php`).
+   - **JPG/PNG** → hanya *Cetak*, disertai info batasan: chatbot belum bisa mengenali barang di dalam foto.
+   - PDF hasil scan (tanpa teks) → diberi tahu tidak bisa dibaca, tetap bisa dicetak.
+   - Tanpa AI pengenal gambar / LLM: isi dokumen tidak dikirim ke layanan luar dan berkas tidak disimpan di server.
+     Yang dicatat di riwayat hanya nama berkas. Teks dibaca maks. 20 halaman / 20.000 karakter.
+   - Teks jawaban bisa diubah di `config/chatbot.php` (`templates.ATTACH_*`).

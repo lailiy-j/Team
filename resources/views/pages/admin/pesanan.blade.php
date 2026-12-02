@@ -3,24 +3,56 @@
 @section('title', 'Kelola Pesanan')
 
 @section('header-right')
-    <div class="relative">
+    {{-- Cari di server (Enter): Order ID, nama, atau nomor WhatsApp. Tab aktif ikut terbawa. --}}
+    <form method="GET" action="{{ route('admin.pesanan') }}" class="relative">
+        @if ($tabAktif)
+            <input type="hidden" name="status" value="{{ $tabAktif }}">
+        @endif
         <svg class="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-        <input id="cari" type="search" placeholder="Cari / scan Order ID..."
+        <input id="cari" name="cari" value="{{ $cari }}" type="search" placeholder="Cari / scan Order ID lalu Enter..."
                class="w-72 rounded-lg border border-gray-200 bg-gray-100 py-2.5 pl-10 pr-4 text-sm outline-none focus:border-navy focus:bg-white">
-    </div>
+    </form>
 @endsection
 
-{{-- Data dari Admin\OrderController@index: $pesanan, $tab --}}
+{{-- Data dari Admin\OrderController@index: $pesanan (halaman ini), $halaman (paginator), $tab, $jumlah, $tabAktif, $cari --}}
 
 @section('content')
 
 {{-- ================= TAB STATUS ================= --}}
 <div id="tab" class="flex flex-wrap gap-2"></div>
 
+@if ($cari !== '')
+    <p class="mt-3 text-sm text-gray-600">
+        Hasil pencarian “<b>{{ $cari }}</b>” ·
+        <a href="{{ route('admin.pesanan', array_filter(['status' => $tabAktif])) }}" class="font-semibold text-brand underline">hapus pencarian</a>
+    </p>
+@endif
+
 <div class="mt-5 grid items-start gap-6 xl:grid-cols-[minmax(320px,2fr)_3fr]">
 
     {{-- ================= DAFTAR PESANAN ================= --}}
-    <div id="daftar" class="card divide-y divide-line overflow-hidden p-2"></div>
+    <div>
+        <div id="daftar" class="card divide-y divide-line overflow-hidden p-2"></div>
+
+        @if ($halaman->hasPages())
+        <div class="mt-3 flex items-center justify-between text-sm text-gray-500">
+            <span>{{ $halaman->firstItem() }}–{{ $halaman->lastItem() }} dari {{ $halaman->total() }} pesanan</span>
+            <span class="flex items-center gap-2">
+                @if ($halaman->onFirstPage())
+                    <span class="grid h-8 w-8 place-items-center rounded-md border border-line opacity-40">‹</span>
+                @else
+                    <a href="{{ $halaman->previousPageUrl() }}" class="grid h-8 w-8 place-items-center rounded-md border border-line bg-white hover:border-navy">‹</a>
+                @endif
+                Halaman {{ $halaman->currentPage() }} dari {{ $halaman->lastPage() }}
+                @if ($halaman->hasMorePages())
+                    <a href="{{ $halaman->nextPageUrl() }}" class="grid h-8 w-8 place-items-center rounded-md border border-line bg-white hover:border-navy">›</a>
+                @else
+                    <span class="grid h-8 w-8 place-items-center rounded-md border border-line opacity-40">›</span>
+                @endif
+            </span>
+        </div>
+        @endif
+    </div>
 
     {{-- ================= DETAIL ================= --}}
     <div id="detail" class="card p-6"></div>
@@ -28,7 +60,12 @@
 
 <script>
     const PESANAN = @json($pesanan);
-    const TAB = @json($tab);
+    const TAB = @json($tab);           // { '': 'Semua', menunggu_verifikasi: 'Menunggu Verifikasi', ... }
+    let JUMLAH = @json($jumlah);       // jumlah per status, diperbarui oleh polling
+    const TAB_AKTIF = @json($tabAktif);
+    const CARI = @json($cari);
+    const HALAMAN_PERTAMA = @json($halaman->onFirstPage());
+    const URL_DAFTAR = @json(route('admin.pesanan'));
     const CSRF = @json(csrf_token());
     const URL_AKSI = {
         verifikasi: @json(route('admin.pesanan.verifikasi', '__ID__')),
@@ -38,9 +75,7 @@
     // Nilai status yang dikirim ke server untuk tiap tombol
     const KUNCI_STATUS = { 'Diproses': 'diproses', 'Siap Diambil': 'siap_diambil', 'Selesai': 'selesai' };
 
-    let tabAktif = 'Semua';
     let idAktif = PESANAN[0]?.id ?? null;
-    let kataCari = '';
     let sibuk = false;
 
     // Teks dari database di-escape sebelum dimasukkan ke HTML
@@ -56,27 +91,29 @@
     };
     const badge = s => `<span class="inline-block rounded-full px-3 py-1 text-xs font-bold ${warnaBadge[s] ?? ''}">${s}</span>`;
 
-    // ---------- Tab ----------
+    // ---------- Tab (link ke server, pencarian ikut terbawa) ----------
+    function urlTab(kunci) {
+        const q = new URLSearchParams();
+        if (kunci) q.set('status', kunci);
+        if (CARI) q.set('cari', CARI);
+        return URL_DAFTAR + (q.toString() ? '?' + q : '');
+    }
+
     function renderTab() {
-        const warnaTeks = { 'Menunggu Verifikasi': 'text-warning', 'Siap Diambil': 'text-success' };
-        document.getElementById('tab').innerHTML = TAB.map(t => {
-            const jumlah = t === 'Semua' ? PESANAN.length : PESANAN.filter(p => p.status === t).length;
-            const aktif = t === tabAktif;
-            return `<button type="button" onclick="pilihTab('${t}')"
+        const warnaTeks = { menunggu_verifikasi: 'text-warning', siap_diambil: 'text-success' };
+        document.getElementById('tab').innerHTML = Object.entries(TAB).map(([kunci, label]) => {
+            const aktif = kunci === TAB_AKTIF;
+            return `<a href="${urlTab(kunci)}"
                         class="rounded-full border px-5 py-2.5 text-sm font-semibold transition
-                               ${aktif ? 'border-navy bg-navy text-white' : 'border-line bg-white hover:border-navy ' + (warnaTeks[t] ?? 'text-gray-800')}">
-                        ${t} · ${jumlah}
-                    </button>`;
+                               ${aktif ? 'border-navy bg-navy text-white' : 'border-line bg-white hover:border-navy ' + (warnaTeks[kunci] ?? 'text-gray-800')}">
+                        ${esc(label)} · ${JUMLAH[kunci] ?? 0}
+                    </a>`;
         }).join('');
     }
 
     // ---------- Daftar kiri ----------
     function renderDaftar() {
-        const data = PESANAN.filter(p => {
-            const cocokTab = tabAktif === 'Semua' || p.status === tabAktif;
-            const cocokCari = judul(p).toLowerCase().includes(kataCari) || p.nama.toLowerCase().includes(kataCari);
-            return cocokTab && cocokCari;
-        });
+        const data = PESANAN;
 
         document.getElementById('daftar').innerHTML = data.length ? data.map(p => `
             <button type="button" onclick="pilihPesanan(${p.id})"
@@ -196,6 +233,7 @@
             Object.assign(PESANAN.find(p => p.id === idAktif), data.pesanan);
             toast(data.pesan);
             renderSemua();
+            setTimeout(ambilTerbaru, 0); // angka di tab ikut diperbarui
             return data;
         } catch (e) {
             toast('Koneksi gagal, coba lagi');
@@ -206,13 +244,6 @@
     }
 
     // ---------- Aksi ----------
-    function pilihTab(t) {
-        tabAktif = t;
-        const pertama = PESANAN.find(p => t === 'Semua' || p.status === t);
-        if (pertama) idAktif = pertama.id;
-        renderSemua();
-    }
-
     function pilihPesanan(id) { idAktif = id; renderSemua(); }
 
     function ubahStatus(s) {
@@ -230,11 +261,6 @@
         kirim('tolak', 'POST', { alasan: alasan.trim() });
     }
 
-    document.getElementById('cari').addEventListener('input', e => {
-        kataCari = e.target.value.trim().toLowerCase();
-        renderDaftar();
-    });
-
     // ---------- Live: ambil pesanan baru / yang berubah tiap 20 detik ----------
     const URL_TERBARU = @json(route('admin.pesanan.terbaru'));
     let sejak = @json(now()->toIso8601String());
@@ -242,20 +268,23 @@
     async function ambilTerbaru() {
         if (document.hidden || sibuk) return;
         try {
-            const res = await fetch(URL_TERBARU + '?sejak=' + encodeURIComponent(sejak), { headers: { 'Accept': 'application/json' } });
+            const q = new URLSearchParams({ sejak });
+            if (CARI) q.set('cari', CARI);
+            const res = await fetch(URL_TERBARU + '?' + q, { headers: { 'Accept': 'application/json' } });
             if (!res.ok) return;
             const data = await res.json();
             sejak = data.sejak;
-            if (!data.pesanan.length) return;
+            JUMLAH = data.jumlah ?? JUMLAH;
 
             let baru = 0;
             // Data dari server urut terbaru dulu; dibalik supaya yang paling baru berakhir paling atas
             [...data.pesanan].reverse().forEach(p => {
                 const lama = PESANAN.find(x => x.id === p.id);
-                if (lama) Object.assign(lama, p);
-                else { PESANAN.unshift(p); baru++; }
+                if (lama) { Object.assign(lama, p); return; }
+                // Pesanan baru hanya disisipkan di halaman 1 tanpa pencarian, dan kalau cocok dengan tab aktif
+                if (HALAMAN_PERTAMA && !CARI && (!TAB_AKTIF || p.kunci === TAB_AKTIF)) { PESANAN.unshift(p); baru++; }
             });
-            if (idAktif === null) idAktif = PESANAN[0].id;
+            if (idAktif === null && PESANAN.length) idAktif = PESANAN[0].id;
 
             renderSemua();
             if (baru) toast(baru + ' pesanan baru masuk');

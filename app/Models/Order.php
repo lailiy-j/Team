@@ -7,8 +7,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\UniqueConstraintViolationException;
+use App\Notifications\StatusPesanan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+
+use function Illuminate\Support\defer;
 
 class Order extends Model
 {
@@ -130,6 +134,29 @@ class Order extends Model
             $produk ? $produk . ' produk' : null,
             $cetak ? ($cetak > 1 ? $cetak . ' cetak' : 'cetak') : null,
         ])->filter()->implode(' + ') ?: '-';
+    }
+
+    /**
+     * Kirim email status ke pelanggan (kalau notifikasinya aktif di Pengaturan Akun).
+     * Dikirim setelah respons selesai supaya admin tidak menunggu SMTP,
+     * dan gagal kirim tidak membatalkan aksi admin (cukup dicatat di log).
+     */
+    public function kabariPelanggan(string $jenis): void
+    {
+        $order = $this;
+
+        defer(function () use ($order, $jenis) {
+            $user = $order->user;
+            if (! $user || ! $user->notif_wa) {
+                return;
+            }
+
+            try {
+                $user->notify(new StatusPesanan($order, $jenis));
+            } catch (\Throwable $e) {
+                Log::warning('Gagal kirim email status pesanan #' . $order->id . ': ' . $e->getMessage());
+            }
+        });
     }
 
     /**

@@ -114,6 +114,67 @@ class ChatbotService
         return $reply;
     }
 
+    /**
+     * Pelanggan melampirkan berkas (📎): tawarkan pilihan sesuai jenis berkas.
+     * PDF/DOCX → cetak atau cari barang; gambar → hanya cetak, dengan penjelasan batasannya.
+     */
+    public function attachmentChoice(ChatSession $session, string $nama, string $ekstensi, DocumentSearch $search): ChatReply
+    {
+        $bisaCari = $search->supportsTextSearch($ekstensi);
+
+        $reply = new ChatReply(
+            text: str_replace(':nama', '"' . $nama . '"', config($bisaCari ? 'chatbot.templates.ATTACH_CHOICE' : 'chatbot.templates.ATTACH_IMAGE_ONLY')),
+            intent: Intent::DOCUMENT_SEARCH,
+            attachmentActions: $bisaCari ? ['print', 'search'] : ['print'],
+        );
+
+        // Yang dicatat hanya nama berkas, bukan isinya
+        $this->log($session, 'user', '📎 ' . $nama, Intent::DOCUMENT_SEARCH->value, null);
+        $this->log($session, 'bot', $reply->text, $reply->intent->value, 'rule');
+        $session->touch();
+
+        return $reply;
+    }
+
+    /**
+     * Cari barang katalog yang disebut di dalam dokumen (teks PDF/DOCX). Berkas tidak disimpan.
+     */
+    public function searchAttachment(ChatSession $session, string $nama, string $path, string $ekstensi, DocumentSearch $search): ChatReply
+    {
+        $this->log($session, 'user', '🔍 Cari barang dari ' . $nama, Intent::DOCUMENT_SEARCH->value, null);
+
+        $nama = '"' . $nama . '"';
+        $teks = $search->supportsTextSearch($ekstensi) ? $search->extractText($path, $ekstensi) : null;
+        $produk = $teks ? $search->findProducts($teks, (int) config('chatbot.max_products', 5)) : collect();
+        $label = config('chatbot.labels.DOCUMENT');
+
+        $reply = match (true) {
+            $teks === null => new ChatReply(
+                text: str_replace(':nama', $nama, config('chatbot.templates.ATTACH_NO_TEXT')),
+                intent: Intent::DOCUMENT_SEARCH,
+                attachmentActions: ['print'],
+            ),
+            $produk->isEmpty() => new ChatReply(
+                text: str_replace(':nama', $nama, config('chatbot.templates.ATTACH_NOT_FOUND')),
+                intent: Intent::DOCUMENT_SEARCH,
+                quickReplies: config('chatbot.quick_replies'),
+                attachmentActions: ['print'],
+            ),
+            default => new ChatReply(
+                text: str_replace([':nama', ':count'], [$nama, (string) $produk->count()], config('chatbot.templates.ATTACH_FOUND')),
+                intent: Intent::DOCUMENT_SEARCH,
+                products: $this->recommendations->toCards($produk, $label),
+                label: $label,
+                attachmentActions: ['print'],
+            ),
+        };
+
+        $this->log($session, 'bot', $reply->text, $reply->intent->value, 'rule', $reply->meta());
+        $session->touch();
+
+        return $reply;
+    }
+
     /** Kejadian dari frontend, mis. formulir cetak berhasil dikirim ke M-06. */
     public function handleEvent(ChatSession $session, string $event, ?int $estimate = null): ?ChatReply
     {

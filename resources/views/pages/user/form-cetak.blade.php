@@ -182,12 +182,49 @@
         const mb = (file.size / 1024 / 1024).toFixed(1);
         document.getElementById('ikon-file').textContent = ext;
         document.getElementById('nama-file').textContent = file.name;
-        // Jumlah halaman asli PDF dideteksi oleh BE (atau pdf.js) — ini hanya ukuran file
         document.getElementById('info-file').textContent = mb + ' MB';
         document.getElementById('kartu-file').style.display = 'flex';
+        deteksiHalaman(file, mb);
+    }
+
+    // ---------- Jumlah halaman dideteksi server (PDF, DOCX, gambar) ----------
+    const URL_HITUNG = @json(route('cetak.hitung-halaman'));
+    let nomorDeteksi = 0;
+
+    async function deteksiHalaman(file, mb) {
+        const nomor = ++nomorDeteksi; // abaikan hasil lama kalau file sudah diganti
+        const info = document.getElementById('info-file');
+        if (file.size > 20 * 1024 * 1024) return;
+        info.textContent = mb + ' MB · menghitung halaman…';
+
+        const data = new FormData();
+        data.append('dokumen', file);
+        try {
+            const res = await fetch(URL_HITUNG, {
+                method: 'POST',
+                headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': document.querySelector('input[name="_token"]').value },
+                body: data,
+            });
+            if (nomor !== nomorDeteksi) return;
+            const hasil = await res.json().catch(() => ({}));
+            if (!res.ok || !hasil.halaman) {
+                info.textContent = mb + ' MB';
+                return;
+            }
+            info.textContent = mb + ' MB · ' + hasil.halaman + ' halaman terdeteksi';
+            const halaman = document.getElementById('halaman');
+            halaman.placeholder = '1-' + hasil.halaman;
+            if (!halaman.value.trim()) {
+                halaman.value = hasil.halaman > 1 ? '1-' + hasil.halaman : '1';
+                hitungEstimasi();
+            }
+        } catch (e) {
+            if (nomor === nomorDeteksi) info.textContent = mb + ' MB';
+        }
     }
 
     function hapusFile() {
+        nomorDeteksi++;
         inputFile.value = '';
         document.getElementById('kartu-file').style.display = 'none';
     }

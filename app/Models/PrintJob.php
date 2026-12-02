@@ -108,6 +108,16 @@ class PrintJob extends Model
     }
 
     /**
+     * Nomor halaman terbesar yang diminta, mis. "1-5, 8, 30-12" → 30.
+     */
+    public static function halamanTerbesar(string $teks): int
+    {
+        preg_match_all('/\d+/', $teks, $m);
+
+        return (int) max([0, ...array_map('intval', $m[0])]);
+    }
+
+    /**
      * Hitung ulang tarif & harga dari tarif toko saat ini.
      */
     public function hitungHarga(): void
